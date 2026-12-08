@@ -1,4 +1,6 @@
-const C='hsk-v28',A=['./','index.html','style.css','app.js','acct.js','manifest.json','icon.svg','audio.json','ex.json'];
+const C='hsk-v29',A=['./','index.html','style.css','app.js','acct.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid').map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin||e.request.url.includes('/api/'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp));return n}).catch(()=>caches.match('index.html'))))});
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(_){}e.waitUntil(self.registration.showNotification(d.t||'HSK مع عمر',{body:d.b||'وقت المذاكرة!',icon:'icon-192.png',badge:'icon-192.png',tag:'daily',lang:'ar',dir:'rtl'}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.focus){if(c.navigate)c.navigate('./#/review');return c.focus()}}return clients.openWindow('./#/review')}))});
