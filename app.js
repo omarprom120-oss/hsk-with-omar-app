@@ -32,7 +32,8 @@ function srsRate(k,ok){const s=S.srs[k]||{b:0};s.b=ok?Math.min(5,s.b+1):0;s.due=
 const dueKeys=()=>Object.entries(S.srs).filter(([k,v])=>v.due<=Date.now()).map(([k])=>k);
 // unlock codes (manual payment flow)
 const view={};
-function route(){const h=location.hash.slice(1)||'/';const p=h.split('/').filter(Boolean);const r=p[0]||'home';
+const authed=()=>{try{return !!JSON.parse(localStorage.getItem('hska'))}catch(_){return false}};
+function route(){const g=!authed();document.body.classList.toggle('gated',g);if(g){if(!view.account)return;window.scrollTo(0,0);return view.account([])}const h=location.hash.slice(1)||'/';const p=h.split('/').filter(Boolean);const r=p[0]||'home';
  document.querySelectorAll('nav.tab a').forEach(a=>a.classList.toggle('on',a.dataset.r===(['level','study','lessons','pay'].includes(r)?'levels':r)));
  window.scrollTo(0,0);(view[r]||view.home)(p.slice(1))}
 addEventListener('hashchange',route);
