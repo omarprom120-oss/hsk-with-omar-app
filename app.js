@@ -13,7 +13,11 @@ async function load(c){if(D[c])return D[c];const r=await (await fetch(c+'.json')
 const key=(c,n,h)=>c+':'+n+':'+h;
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const mean=w=>S.en?(w.en||w.ar):(w.ar||w.en);
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+let AU=null;fetch('audio.json').then(r=>r.json()).then(j=>AU=j).catch(()=>{});let curA=null;
+function sayTTS(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function say(t){try{speechSynthesis.cancel()}catch(e){}if(curA){try{curA.pause()}catch(e){}curA=null}const id=AU&&AU[t];if(!id)return sayTTS(t);
+ fetch('audio/'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{const a=new Audio(URL.createObjectURL(b));curA=a;a.onended=()=>URL.revokeObjectURL(a.src);return a.play()}).catch(()=>sayTTS(t))}
+function sayOld(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function addPts(n){S.pts+=n;const d=new Date().toISOString().slice(0,10);S.days[d]=(S.days[d]||0)+1;save();hdr()}
 function streak(){let n=0,d=new Date();while(S.days[d.toISOString().slice(0,10)]){n++;d.setDate(d.getDate()-1)}return n}
@@ -113,9 +117,11 @@ view.tutor=()=>{const T=S.tut=S.tut||{lang:'mix',lvl:'HSK 1',topic:'',m:[]};
   const L=$('#log');if(L)window.scrollTo(0,document.body.scrollHeight)};
  const bubble=m=>m.role==='user'?`<div class="card" style="margin:8px 0;margin-inline-start:40px;background:#1d2850">${esc(m.text)}</div>`:`<div class="card" style="margin:8px 0;margin-inline-end:20px"><div class="hz" style="font-size:20px">${esc(m.text)}</div>${m.pinyin?`<div class="mut">${esc(m.pinyin)}</div>`:''}<button class="btn sm g" onclick="say(${JSON.stringify(m.text).replace(/"/g,'&quot;')})">🔊</button>${(m.corrections||[]).map(c=>`<div style="margin-top:8px;border-inline-start:3px solid var(--red);padding-inline-start:8px">❌ ${esc(c.wrong)} ← ✅ <b>${esc(c.right)}</b><div class="mut">${esc(c.why)}</div></div>`).join('')}${m.grammar?`<div style="margin-top:8px;border-inline-start:3px solid var(--gold);padding-inline-start:8px">📘 ${esc(m.grammar)}</div>`:''}${m.next?`<div class="mut" style="margin-top:8px">➡️ ${esc(m.next)}</div>`:''}</div>`;
  async function send(t){t=(t||'').trim();if(!t||busy)return;busy=true;T.m.push({role:'user',text:t});save();draw();
-  try{const r=await fetch('/api/tutor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:T.m.slice(-10).map(m=>({role:m.role==='user'?'user':'model',text:m.text})),lang:T.lang,level:T.lvl,topic:T.topic})});
-   const j=await r.json();if(!r.ok)throw j;T.m.push({role:'model',text:j.reply,pinyin:j.pinyin,corrections:j.corrections,grammar:j.grammar,next:j.next});save();draw();say(j.reply);addPts(2)}
-  catch(e){T.m.pop();save();draw();toast(e&&e.error==='not_configured'?'المعلم الذكي لسه مش متفعّل':e&&(e.error==='quota'||e.error==='slow_down')?'الضغط عالي، جرّب بعد شوية':'حصلت مشكلة، حاول تاني')}
+  const payload=JSON.stringify({messages:T.m.slice(-10).map(m=>({role:m.role==='user'?'user':'model',text:m.text})),lang:T.lang,level:T.lvl,topic:T.topic});
+  const once=async()=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),40000);try{const r=await fetch('/api/tutor',{method:'POST',headers:{'content-type':'application/json'},body:payload,signal:ac.signal});const j=await r.json().catch(()=>({error:'upstream'}));if(!r.ok)throw j;return j}finally{clearTimeout(tm)}};
+  try{let j;try{j=await once()}catch(e){if(e&&(e.error==='not_configured'||e.error==='quota'||e.error==='slow_down'))throw e;toast('ثانية، بحاول تاني...');await new Promise(x=>setTimeout(x,1200));j=await once()}
+   T.m.push({role:'model',text:j.reply,pinyin:j.pinyin,corrections:j.corrections,grammar:j.grammar,next:j.next});save();draw();say(j.reply);addPts(2)}
+  catch(e){T.m.pop();save();draw();const msg=e&&e.error==='not_configured'?'المعلم الذكي لسه مش متفعّل':e&&(e.error==='quota'||e.error==='slow_down')?'الضغط عالي دلوقتي':'المعلم مشغول شوية';const L=$('#log');if(L){L.insertAdjacentHTML('beforeend','<div class="card" style="text-align:center;margin-top:10px">'+msg+'<br><button class="btn" id="rt" style="margin-top:8px">🔄 حاول تاني</button></div>');$('#rt').onclick=()=>{busy=false;send(t)}}else toast(msg)}
   busy=false}
  draw()};
 view.stats=async()=>{const tot=Object.keys(S.learned).length;const tt=11092+5000+600;const days=Object.keys(S.days).sort().slice(-7);
