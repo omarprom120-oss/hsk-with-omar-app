@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
   if (secret.length < 16 || !eq(req.headers.authorization || '', 'Bearer ' + secret)) return res.status(401).json({ error: 'unauthorized' });
   const url = (E.SUPABASE_URL || '').replace(/\/$/, ''), sk = E.SUPABASE_SERVICE_KEY;
   if (!url || !sk || !E.VAPID_PUBLIC_KEY || !E.VAPID_PRIVATE_KEY || !E.VAPID_SUBJECT) return res.status(503).json({ error: 'not_configured' });
-  const webpush = (await import('web-push')).default;
+  const _wp = await import('web-push'); const webpush = _wp.default || _wp;
   webpush.setVapidDetails(E.VAPID_SUBJECT, E.VAPID_PUBLIC_KEY, E.VAPID_PRIVATE_KEY);
   const H = { apikey: sk, Authorization: 'Bearer ' + sk };
   const since = new Date(Date.now() - 45 * 864e5).toISOString();
