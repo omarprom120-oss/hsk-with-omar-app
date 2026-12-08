@@ -11,7 +11,7 @@ async function token(){if(!A)return null;if(Date.now()<A.exp)return A.tok;const 
 async function rest(path,opt={}){const t=await token();if(!t)throw new Error('auth');const r=await fetch(SB.url+'/rest/v1/'+path,{cache:'no-store',method:opt.method||'GET',headers:{...H(t),...(opt.h||{})},body:opt.body?JSON.stringify(opt.body):undefined});if(!r.ok)throw new Error('http '+r.status);const tx=await r.text();return {d:tx?JSON.parse(tx):null,h:r.headers}}
 async function sync(){if(!A||!sbOn())return;try{
  await rest('hsk_profiles?on_conflict=user_id',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:A.id,email:A.email,name:S.name||null,last_seen:new Date().toISOString()}}).catch(()=>{});
- const u=(await rest('hsk_unlocks?select=c,n')).d||[];let ch=0;u.forEach(x=>{if(!S.unl[x.c+x.n]){S.unl[x.c+x.n]=1;ch++}});if(ch){save();toast('✅ اتفعّلت '+ch+' مستوى على حسابك')}
+ const u=(await rest('hsk_unlocks?select=c,n')).d||[];let ch=0;u.forEach(x=>{if(!S.unl[x.c+x.n]){S.unl[x.c+x.n]=1;ch++}});if(ch){for(const k in D)delete D[k];save();toast('✅ اتفعّلت '+ch+' مستوى على حسابك')}
  const a=await rest('rpc/hsk_am_admin',{method:'POST',body:{}});ADM=a.d===true}catch(_){}}
 sbReady().then(ok=>{if(ok&&A)sync().then(()=>{if(/^#\/(account|admin|more)/.test(location.hash))route()})});
 // return from Google / password-recovery link: tokens arrive in the URL fragment
@@ -22,7 +22,7 @@ sbReady().then(ok=>{if(ok&&A)sync().then(()=>{if(/^#\/(account|admin|more)/.test
 const em=s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 view.account=()=>{
  if(A){app.innerHTML=`<h1>حسابي</h1><div class="card"><div class="mut">مسجّل دخول بـ</div><b dir="ltr">${esc(A.email)}</b><p class="mut">المستويات اللي بتتفعّل لحسابك بتظهر على أي جهاز تدخل منه.</p><button class="btn" id="sy">تحديث مستوياتي</button> <button class="btn g" id="lo">تسجيل خروج</button></div>${ADM?'<a class="card" href="#/admin"><div class="big">🛠️</div>لوحة الأدمن</a>':''}`;
-  $('#sy').onclick=async()=>{await sync();toast('تم التحديث');route()};$('#lo').onclick=()=>{A=null;ADM=false;aSave();toast('تم الخروج');route()};return}
+  $('#sy').onclick=async()=>{await sync();toast('تم التحديث');route()};$('#lo').onclick=async()=>{A=null;ADM=false;aSave();for(const k of Object.keys(S.unl))if(!(S.proof&&S.proof[k]))delete S.unl[k];save();for(const k in D)delete D[k];for(const k in FUL)delete FUL[k];try{await caches.delete(PK)}catch(_){}toast('تم الخروج');route()};return}
  app.innerHTML=`<div style="text-align:center;margin:18px 0"><div class="logo hz" style="display:inline-flex;width:64px;height:64px;font-size:34px">学</div><h1>HSK مع عمر</h1><p class="mut">سجّل دخول عشان تبدأ تتعلّم صيني</p></div><div class="card"><button class="btn" id="gg" style="width:100%">الدخول بحساب Google</button><div class="mut" style="text-align:center;margin:10px 0">أو بالإيميل</div><label>الإيميل</label><input id="em" type="email" dir="ltr" autocomplete="email"><div style="height:8px"></div><label>كلمة السر (8 حروف على الأقل)</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><div style="height:10px"></div><button class="btn" id="li">دخول</button> <button class="btn g" id="su">حساب جديد</button> <button class="btn g" id="fp">نسيت كلمة السر؟</button><div id="am" class="mut" style="margin-top:8px"></div></div><p class="mut">حسابك بيحفظ مستوياتك المدفوعة وتقدّمك وبيفضلوا معاك على أي جهاز. أول مستوى في كل منهج مجاني.</p><p class="mut"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></p>`;
  const msg=t=>$('#am').textContent=t;
  const go=async mode=>{const e=$('#em').value.trim().toLowerCase(),p=$('#pw').value;if(!em(e))return msg('اكتب إيميل صحيح');if(p.length<8)return msg('كلمة السر لازم 8 حروف على الأقل');if(!await sbReady())return msg('مفيش اتصال بالخدمة');
@@ -57,4 +57,3 @@ view.admin=async()=>{
   document.querySelectorAll('.ap').forEach(b=>b.onclick=()=>dec(b.dataset.id,true));document.querySelectorAll('.rj').forEach(b=>b.onclick=()=>dec(b.dataset.id,false));
   const gr=async on=>{const [c,n]=$('#gl').value.split('|');try{const r=await rest('rpc/hsk_admin_grant',{method:'POST',body:{p_email:$('#ge').value,p_c:c,p_n:+n,p_on:on}});toast(r.d=='ok'?'تم':'مفيش طالب بالإيميل ده');if(r.d=='ok')view.admin()}catch(_){toast('تعذّر التنفيذ')}};
   $('#gon').onclick=()=>gr(true);$('#goff').onclick=()=>gr(false)}catch(_){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>تعذّر التحميل. جرّب تاني.</p></div>'}};
-route();
