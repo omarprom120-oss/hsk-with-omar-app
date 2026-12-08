@@ -1,13 +1,8 @@
 // Vercel serverless function: AI Chinese tutor. Key lives in env GEMINI_API_KEY (never in browser code).
 const MODELS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',').map(x => x.trim()).filter(Boolean);
 const BUDGET_MS = 30000, TRY_MS = 7000;
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now(), w = (hits.get(ip) || []).filter(t => now - t < 60000);
-  w.push(now); hits.set(ip, w);
-  if (hits.size > 5000) hits.clear();
-  return w.length > 12;
-}
+const { ip, sameOrigin, over } = require('./_guard');
+const SAFE = x => String(x || '').replace(/[^A-Za-z0-9 ._\-\u0600-\u06FF\u4e00-\u9fff]/g, '');
 const SYS = `You are "المعلم عمر", a friendly, patient Chinese (Mandarin) tutor for Arabic-speaking students (Egyptian Arabic is fine) preparing for HSK 2.0, HSK 3.0 and YCT.
 Rules:
 - Stay on topic: learning Chinese. Politely redirect anything else.
@@ -28,18 +23,20 @@ function parse(t) {
   const reply = field(t, 'reply'); if (!reply.trim()) return null;
   return { reply, pinyin: field(t, 'pinyin'), corrections: [], grammar: field(t, 'grammar'), next: clean(field(t, 'next')) };
 }
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'not_configured' });
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0] || 'x';
-  if (limited(ip)) return res.status(429).json({ error: 'slow_down' });
+  if (!sameOrigin(req)) return res.status(403).json({ error: 'forbidden' });
+  const who = ip(req);
+  if (over('t:' + who, 12, 60 * 1000) || over('td:' + who, 150, 24 * 3600 * 1000) || over('tg', 4000, 24 * 3600 * 1000)) return res.status(429).json({ error: 'slow_down' });
+  if (!/application\/json/i.test(req.headers['content-type'] || '')) return res.status(415).json({ error: 'bad_type' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
-  const msgs = Array.isArray(b && b.messages) ? b.messages.slice(-12) : [];
+  const msgs = Array.isArray(b && b.messages) ? b.messages.slice(-12).filter(m => m && typeof m === 'object') : [];
   if (!msgs.length) return res.status(400).json({ error: 'no_messages' });
   const lang = ['zh', 'ar', 'mix'].includes(b.lang) ? b.lang : 'mix';
-  const level = String(b.level || 'HSK 1').slice(0, 20), topic = String(b.topic || '').slice(0, 60);
+  const level = SAFE(b.level || 'HSK 1').slice(0, 20), topic = SAFE(b.topic).slice(0, 60);
   const contents = msgs.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: String(m.text || '').slice(0, 600) }] }));
   const body = { systemInstruction: { parts: [{ text: SYS + `\nStudent level: ${level}. Reply language (lang): ${lang}. Topic: ${topic || 'free conversation'}.` }] }, contents, generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.7, maxOutputTokens: 2048 } };
   const bodyFor = m => { const th = think(m); const b2 = JSON.parse(JSON.stringify(body)); if (th) b2.generationConfig.thinkingConfig = th; return b2 };
@@ -47,7 +44,7 @@ module.exports = async (req, res) => {
   for (const model of MODELS) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const left = BUDGET_MS - (Date.now() - t0);
-      if (left < 1500) return res.status(last === 429 ? 429 : 502).json({ error: last === 429 ? 'quota' : 'upstream', status: last });
+      if (left < 1500) return res.status(last === 429 ? 429 : 502).json({ error: last === 429 ? 'quota' : 'upstream' });
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), Math.min(TRY_MS, left));
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(bodyFor(model)), signal: ac.signal });
@@ -69,5 +66,7 @@ module.exports = async (req, res) => {
       } catch (e) { clearTimeout(tm); last = 504; }
     }
   }
-  return res.status(last === 429 ? 429 : 502).json({ error: last === 429 ? 'quota' : 'upstream', status: last });
+  return res.status(last === 429 ? 429 : 502).json({ error: last === 429 ? 'quota' : 'upstream' });
 };
+
+module.exports = async (req, res) => { try { return await handler(req, res); } catch (e) { return res.status(500).json({ error: 'server' }); } };
