@@ -9,7 +9,7 @@
     },
     {
      "key": "Content-Security-Policy",
-     "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net https://data.jsdelivr.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+     "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net https://data.jsdelivr.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     {
      "key": "Strict-Transport-Security",
@@ -30,6 +30,14 @@
     {
      "key": "Cross-Origin-Opener-Policy",
      "value": "same-origin"
+    },
+    {
+     "key": "Cross-Origin-Resource-Policy",
+     "value": "same-origin"
+    },
+    {
+     "key": "Access-Control-Allow-Origin",
+     "value": "https://hsk-with-omar-app.vercel.app"
     }
    ]
   },
