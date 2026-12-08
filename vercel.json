@@ -68,5 +68,11 @@
   "api/tutor.js": {
    "maxDuration": 60
   }
- }
+ },
+ "crons": [
+  {
+   "path": "/api/remind",
+   "schedule": "0 15 * * *"
+  }
+ ]
 }
