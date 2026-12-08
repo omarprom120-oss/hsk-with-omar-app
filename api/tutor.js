@@ -1,6 +1,6 @@
 // Vercel serverless function: AI Chinese tutor. Key lives in env GEMINI_API_KEY (never in browser code).
-const MODELS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-3-flash-preview,gemini-3.5-flash-lite').split(',').map(x => x.trim()).filter(Boolean);
-const BUDGET_MS = 19000, TRY_MS = 7000;
+const MODELS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',').map(x => x.trim()).filter(Boolean);
+const BUDGET_MS = 30000, TRY_MS = 7000;
 const hits = new Map();
 function limited(ip) {
   const now = Date.now(), w = (hits.get(ip) || []).filter(t => now - t < 60000);
@@ -22,10 +22,11 @@ const SCHEMA = { type: 'OBJECT', properties: { reply: { type: 'STRING' }, pinyin
 const noThink = new Set();
 function think(model) { if (noThink.has(model)) return null; return /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : /^gemini-3/.test(model) ? { thinkingLevel: 'minimal' } : null; }
 function field(t, k) { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)')); if (!m) return ''; try { return JSON.parse('"' + m[1] + '"') } catch (e) { return m[1] } }
+const clean = x => String(x || '').replace(/^[\s?？؟]+/, '');
 function parse(t) {
-  try { const o = JSON.parse(t); if (o && typeof o.reply === 'string' && o.reply.trim()) return { reply: o.reply, pinyin: o.pinyin || '', corrections: Array.isArray(o.corrections) ? o.corrections.filter(c => c && c.wrong && c.right) : [], grammar: o.grammar || '', next: o.next || '' } } catch (e) {}
+  try { const o = JSON.parse(t); if (o && typeof o.reply === 'string' && o.reply.trim()) return { reply: o.reply, pinyin: o.pinyin || '', corrections: Array.isArray(o.corrections) ? o.corrections.filter(c => c && c.wrong && c.right) : [], grammar: o.grammar || '', next: clean(o.next) } } catch (e) {}
   const reply = field(t, 'reply'); if (!reply.trim()) return null;
-  return { reply, pinyin: field(t, 'pinyin'), corrections: [], grammar: field(t, 'grammar'), next: field(t, 'next') };
+  return { reply, pinyin: field(t, 'pinyin'), corrections: [], grammar: field(t, 'grammar'), next: clean(field(t, 'next')) };
 }
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
