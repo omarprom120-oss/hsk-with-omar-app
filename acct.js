@@ -57,3 +57,16 @@ view.admin=async()=>{
   document.querySelectorAll('.ap').forEach(b=>b.onclick=()=>dec(b.dataset.id,true));document.querySelectorAll('.rj').forEach(b=>b.onclick=()=>dec(b.dataset.id,false));
   const gr=async on=>{const [c,n]=$('#gl').value.split('|');try{const r=await rest('rpc/hsk_admin_grant',{method:'POST',body:{p_email:$('#ge').value,p_c:c,p_n:+n,p_on:on}});toast(r.d=='ok'?'تم':'مفيش طالب بالإيميل ده');if(r.d=='ok')view.admin()}catch(_){toast('تعذّر التنفيذ')}};
   $('#gon').onclick=()=>gr(true);$('#goff').onclick=()=>gr(false)}catch(_){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>تعذّر التحميل. جرّب تاني.</p></div>'}};
+
+// v30: redeem a general unlock code (admin picks discount %, max uses and the levels it covers)
+const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);const box=document.createElement('div');
+ box.innerHTML='<h2>عندك كود تفعيل؟</h2><div class="card"><p class="mut">الكود بيفتح المستويات اللي هو مخصص لها على حسابك على طول.</p><input id="gc" placeholder="XXXX-XXXX" dir="ltr" autocapitalize="characters"><div style="height:8px"></div><button class="btn" id="gcb">تفعيل الكود</button><div id="gcm" class="mut" style="margin-top:8px"></div></div>';
+ app.appendChild(box);
+ setTimeout(()=>{const b=$('#gcb');if(!b)return;b.onclick=async()=>{const m=$('#gcm');const code=$('#gc').value.trim();if(!code)return m.textContent='اكتب الكود';if(!A)return m.textContent='سجّل دخول الأول عشان الكود يتفعّل على حسابك.';
+  b.disabled=true;m.textContent='...';
+  try{const r=await rest('rpc/hsk_redeem_code',{method:'POST',body:{p_code:code}});const d=r.d||{};
+   if(d.ok){const lv=(d.levels||[]).map(x=>x[0]==='all'?'كل المستويات':LN(x[0],+x[1])).join(' ، ');
+    await sync();delete D[c];delete FUL[c+n];m.innerHTML='✅ تم فتح: '+esc(lv)+(d.percent?' · خصم '+d.percent+'%':'');toast('اتفعّل');
+    setTimeout(()=>{location.hash='#/level/'+c+'/'+n;route()},900)}
+   else m.textContent=d.error==='used_up'?'الكود خلص عدد استخداماته.':d.error==='slow_down'?'محاولات كتير، جرّب بعد شوية.':d.error==='auth'?'سجّل دخول الأول.':'كود غلط.'}catch(_){m.textContent='تعذّر التفعيل، جرّب تاني'}
+  b.disabled=false}},0)};
