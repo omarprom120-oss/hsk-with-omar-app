@@ -1,4 +1,5 @@
 'use strict';
+const GATE0=(document.getElementById('gate')||{}).outerHTML||'';
 // Accounts + admin (Supabase Auth over REST). Admin rights are enforced by the database (RLS + RPC), this file only draws the UI.
 const AK='hska';let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null')}catch(_){}
 let ADM=false;
@@ -23,7 +24,7 @@ const em=s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 view.account=()=>{
  if(A){app.innerHTML=`<h1>حسابي</h1><div class="card"><div class="mut">مسجّل دخول بـ</div><b dir="ltr">${esc(A.email)}</b><p class="mut">المستويات اللي بتتفعّل لحسابك بتظهر على أي جهاز تدخل منه.</p><button class="btn" id="sy">تحديث مستوياتي</button> <button class="btn g" id="lo">تسجيل خروج</button></div>${ADM?'<a class="card" href="#/admin"><div class="big">🛠️</div>لوحة الأدمن</a>':''}`;
   $('#sy').onclick=async()=>{await sync();toast('تم التحديث');route()};$('#lo').onclick=async()=>{A=null;ADM=false;aSave();for(const k of Object.keys(S.unl))if(!(S.proof&&S.proof[k]))delete S.unl[k];save();for(const k in D)delete D[k];for(const k in FUL)delete FUL[k];try{await caches.delete(PK)}catch(_){}toast('تم الخروج');route()};return}
- app.innerHTML=`<div style="text-align:center;margin:18px 0"><div class="logo hz" style="display:inline-flex;width:64px;height:64px;font-size:34px">学</div><h1>HSK مع عمر</h1><p class="mut">سجّل دخول عشان تبدأ تتعلّم صيني</p></div><div class="card"><button class="btn" id="gg" style="width:100%">الدخول بحساب Google</button><div class="mut" style="text-align:center;margin:10px 0">أو بالإيميل</div><label>الإيميل</label><input id="em" type="email" dir="ltr" autocomplete="email"><div style="height:8px"></div><label>كلمة السر (8 حروف على الأقل)</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><div style="height:10px"></div><button class="btn" id="li">دخول</button> <button class="btn g" id="su">حساب جديد</button> <button class="btn g" id="fp">نسيت كلمة السر؟</button><div id="am" class="mut" style="margin-top:8px"></div></div><p class="mut">حسابك بيحفظ مستوياتك المدفوعة وتقدّمك وبيفضلوا معاك على أي جهاز. أول مستوى في كل منهج مجاني.</p><p class="mut"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></p>`;
+ if(!document.getElementById('gate'))app.innerHTML=GATE0;
  const msg=t=>$('#am').textContent=t;
  const go=async mode=>{const e=$('#em').value.trim().toLowerCase(),p=$('#pw').value;if(!em(e))return msg('اكتب إيميل صحيح');if(p.length<8)return msg('كلمة السر لازم 8 حروف على الأقل');if(!await sbReady())return msg('مفيش اتصال بالخدمة');
   msg('...');try{if(mode=='su'){const r=await gotrue('signup',{email:e,password:p});if(!r.ok)return msg(r.status==429?'محاولات كتير، جرّب بعد شوية':'تعذّر إنشاء الحساب: '+((r.d&&(r.d.msg||r.d.error_description))||r.status));
@@ -70,3 +71,6 @@ const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);const box=document.createEl
     setTimeout(()=>{location.hash='#/level/'+c+'/'+n;route()},900)}
    else m.textContent=d.error==='used_up'?'الكود خلص عدد استخداماته.':d.error==='slow_down'?'محاولات كتير، جرّب بعد شوية.':d.error==='auth'?'سجّل دخول الأول.':'كود غلط.'}catch(_){m.textContent='تعذّر التفعيل، جرّب تاني'}
   b.disabled=false}},0)};
+
+// re-route once the account view exists: app.js boots before this file defines view.account
+if(!document.querySelector('#li')||!document.querySelector('#li').onclick)route();

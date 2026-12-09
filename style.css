@@ -73,3 +73,5 @@ html[data-theme=light] .rp{opacity:.7}
 html[data-theme=light] .free{background:#3ecf8e1f;color:#0d6b47}
 html[data-theme=light] .lock{background:#f5c4512e;color:#8a5f08}
 html[data-theme=light] #upd{background:#f5b942;color:#1b1400}
+
+html.auth #gate{display:none}
