@@ -23,7 +23,7 @@ async function getFull(c,n){const k=c+n;if(FUL[k])return FUL[k];let pc=null;try{
   if(r.status===403){delete S.unl[k];if(S.proof)delete S.proof[k];save();try{pc&&await pc.delete(rq)}catch(_){}return null}}catch(_){}}
  return hit?(FUL[k]=hit.j):null}
 async function load(c){if(D[c])return D[c];await baseLoad();const o={};CNT[c]=BASE.cnt[c];
- for(const n of CUR[c].lv)o[n]=n===1?BASE.fr[c]:BASE.pv[c][n];
+ for(const n of CUR[c].lv)o[n]=n===1?BASE.fr[c]:[];
  await Promise.all(CUR[c].lv.filter(n=>n>1&&S.unl[c+n]).map(async n=>{const j=await getFull(c,n);if(j){o[n]=j.w;if(j.ex){await exLoad();EX[c+':'+n]=j.ex}}}));
  return D[c]=o}
 const cntOf=(c,n,d)=>(CNT[c]&&CNT[c][n])||d[n].length;
@@ -68,7 +68,7 @@ view.levels=async([c])=>{c=c||'hsk2';
 view.level=async([c,n])=>{n=+n;const d=await load(c),L=d[n];const un=unlocked(c,n);
  const ms=[['cards','🃏','البطاقات'],['list','📋','القائمة'],['learn','🧩','الحفظ'],['listen','🎧','الاستماع'],['write','✍️','الكتابة'],['strokes','🖌️','ترتيب الخطوط'],['quiz','📝','الاختبار'],['exam','🏆','الاختبار النهائي'],['lessons','📖','الدروس']];
  app.innerHTML=`<a class="mut" href="#/levels/${c}">← رجوع</a><h1>${LN(c,n)}</h1><p class="mut">${cntOf(c,n,d)} كلمة · تعلمت ${L.filter(w=>S.learned[key(c,n,w.h)]).length}</p>
- ${un&&L.length<cntOf(c,n,d)?'<div class="card" style="border-color:var(--gold)">📶 المستوى مفتوح بس محتاج نت مرة واحدة عشان يتحمّل على الجهاز. بعدها بيشتغل من غير نت.</div>':''}${un?'':`<div class="card" style="border-color:var(--gold)">🔒 المستوى ده مدفوع (${PRICE} ج.م). جرّب 10 كلمات من نفس المستوى مجاناً، وبعدين افتحه لو عجبك.<br><a class="btn sm" style="margin-top:8px" href="#/pay/${c}/${n}">افتح المستوى</a></div><div class="card" style="margin-top:10px"><b>معاينة من ${LN(c,n)}</b><div class="mut" style="font-size:12px;margin-bottom:6px">10 كلمات كلها من المستوى ده بالظبط</div><table>${L.slice(0,10).map(w=>`<tr><td class="h hz">${esc(w.h)}</td><td>${esc(w.p)}</td><td>${esc(w.ar)}</td></tr>`).join('')}</table></div>`}
+ ${un&&L.length<cntOf(c,n,d)?'<div class="card" style="border-color:var(--gold)">📶 المستوى مفتوح بس محتاج نت مرة واحدة عشان يتحمّل على الجهاز. بعدها بيشتغل من غير نت.</div>':''}${un?'':`<div class="card" style="border-color:var(--gold)">🔒 المستوى ده مدفوع (${PRICE} ج.م).<br><a class="btn sm" style="margin-top:8px" href="#/pay/${c}/${n}">افتح المستوى</a></div>`}
  <div class="grid" style="margin-top:12px">${ms.map(([m,i,t])=>`<a class="card" href="#/study/${c}/${n}/${m}"><div class="big">${i}</div>${t}</a>`).join('')}</div><div id="vids"></div>`;
  setTimeout(async()=>{const box=document.getElementById('vids');if(!box)return;
   try{const j=await (await fetch('/api/videos?c='+c+'&n='+n)).json();const vs=(j.videos||[]);
