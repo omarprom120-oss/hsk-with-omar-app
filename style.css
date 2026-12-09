@@ -47,3 +47,29 @@ input,select,textarea{width:100%;background:#0e1530;border:1px solid #ffffff22;c
 
 #upd{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;background:#f5b942;color:#1b1400;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;font-weight:700;box-shadow:0 6px 24px #0008}#upd .btn{background:#0b1020;color:#fff;padding:8px 14px}
 body.gated nav.tab,body.gated header .chip{display:none}
+
+/* v30: light mode (the toggle in the header switches data-theme on <html> and remembers the choice) */
+html[data-theme=light]{--bg:#f5f7fb;--bg2:#ffffff;--card:#ffffff;--tx:#12172b;--mut:#556080;--gold:#a2700a;--gold2:#8a5f08;--green:#12805a;--red:#c0392b}
+html[data-theme=light] body{background:radial-gradient(1100px 460px at 80% -10%,#dfe6ffcc,transparent),var(--bg);color:var(--tx)}
+html[data-theme=light] header{background:#fffffff2;border-bottom:1px solid #00000014}
+html[data-theme=light] nav.tab{background:#fffffff5;border-top:1px solid #00000014}
+html[data-theme=light] .chip,html[data-theme=light] .btn.g,html[data-theme=light] .pill,html[data-theme=light] .tabs a,html[data-theme=light] .auto{background:#0000000d}
+html[data-theme=light] .card{border-color:#00000014;box-shadow:0 1px 3px #0b102010}
+html[data-theme=light] .btn{background:linear-gradient(135deg,#f5c451,#e6a83c);color:#2a1d00}
+html[data-theme=light] .btn.g{background:#0000000d;color:var(--tx)}
+html[data-theme=light] .hero{background:linear-gradient(135deg,#e9edff,#dfe9ff 60%,#eef4ff);border-color:#00000010}
+html[data-theme=light] .hero:after{opacity:.05}
+html[data-theme=light] .fc section{background:linear-gradient(160deg,#ffffff,#eef2ff);border-color:#00000018}
+html[data-theme=light] .fc section:last-child{background:linear-gradient(160deg,#fff8e6,#fffdf7)}
+html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{background:#fff;border-color:#00000026;color:var(--tx)}
+html[data-theme=light] .opt{background:#fff;border-color:#00000018;color:var(--tx)}
+html[data-theme=light] td,html[data-theme=light] th{border-bottom:1px solid #00000012}
+html[data-theme=light] .bar{background:#00000012}
+html[data-theme=light] .ex{border-top-color:#0000001f}
+html[data-theme=light] .toast{background:#fff;border-color:var(--gold);box-shadow:0 6px 24px #0b102018}
+html[data-theme=light] .board div{background:#fff;border:1px solid #00000010}
+html[data-theme=light] .board .me{background:linear-gradient(135deg,#f5c451,#e6a83c);color:#2a1d00;border:0}
+html[data-theme=light] .rp{opacity:.7}
+html[data-theme=light] .free{background:#3ecf8e1f;color:#0d6b47}
+html[data-theme=light] .lock{background:#f5c4512e;color:#8a5f08}
+html[data-theme=light] #upd{background:#f5b942;color:#1b1400}
