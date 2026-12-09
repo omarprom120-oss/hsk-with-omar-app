@@ -1,4 +1,4 @@
-const C='hsk-v307',A=['./','index.html','style.css','app.js','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const C='hsk-v308',A=['./','index.html','style.css','app.js','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid').map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin||e.request.url.includes('/api/'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp));return n}).catch(()=>caches.match('index.html'))))});
