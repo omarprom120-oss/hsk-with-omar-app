@@ -1,4 +1,4 @@
-const C='hsk-v318',AC='hsk-audio-v2',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const C='hsk-v319',AC='hsk-audio-v2',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 const AUDIO=/\/audio\/\d+\.mp3$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid'&&x!==AC).map(x=>caches.delete(x)))));self.clients.claim()});

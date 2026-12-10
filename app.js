@@ -184,7 +184,7 @@ view.leaderboard=()=>{const me=`<div class="card"><div class="row"><b>${esc(S.na
   L.className='';L.innerHTML=d.length?d.map((p,i)=>`<div class="card"><div class="row"><b>${i+1}. ${esc(p.name)}</b><span class="sp"></span>⭐ ${p.pts} · 🔥 ${p.streak}</div></div>`).join(''):'<p class="mut">لسه مفيش حد. كن الأول!</p>'}catch(_){L.textContent='مفيش اتصال. جرّب تاني.'}};load()};
 view.share=()=>{const u=location.origin+location.pathname;app.innerHTML=`<h1>مشاركة المنصة</h1><div class="card"><p>شارك المنصة مع أصحابك:</p><a class="btn" href="https://wa.me/?text=${encodeURIComponent('تعلّم الصينية بالعربي مع HSK مع عمر: '+u)}">واتساب</a> <button class="btn g" id="c">نسخ الرابط</button></div>`;$('#c').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(u);toast('تم النسخ')}};
 view.pay=([c,n])=>{n=/^\d{1,2}$/.test(String(n))?+n:NaN;const MX={hsk2:6,hsk3:7,yct:4};if(!Object.prototype.hasOwnProperty.call(MX,String(c))||!(n>=1&&n<=MX[c])){location.hash='#/levels';return}const PU=10;
- app.innerHTML=`<a class="mut" href="#/level/${c}/${n}">← رجوع</a><h1>فتح ${LN(c,n)}</h1>
+ app.innerHTML=`<div class="paywrap"><a class="mut" href="#/level/${c}/${n}">← رجوع</a><h1>فتح ${LN(c,n)}</h1>
  <p class="mut">${LN(c,n)} بيتفتح على حسابك للأبد، وترجع له من أي جهاز. المستوى الأول في كل منهج مجاني.</p>
  <div class="seg" role="tablist">
   <button class="segbtn on" data-side="eg" type="button" role="tab">🇪🇬 داخل مصر · ${PRICE} جنيه</button>
@@ -207,7 +207,7 @@ view.pay=([c,n])=>{n=/^\d{1,2}$/.test(String(n))?+n:NaN;const MX={hsk2:6,hsk3:7,
   <button class="btn wide" id="pp" type="button">ادفع ${PU} دولار بـ PayPal</button>
   <p class="paynote" id="ppn"></p>
  </div>
- <div id="codeslot"></div>`;
+ <div id="codeslot"></div></div>`;
  app.querySelectorAll('.segbtn').forEach(b=>{b.onclick=()=>{app.querySelectorAll('.segbtn').forEach(x=>x.classList.toggle('on',x===b));const eg=b.dataset.side==='eg';$('#pane-eg').hidden=!eg;$('#pane-intl').hidden=eg}});
  $('#pp').onclick=async()=>{const b=$('#pp'),m=$('#ppn');b.disabled=true;m.textContent='جاري تحويلك لـ PayPal…';try{const t=await token();if(!t)throw new Error('auth');const r=await fetch('/api/paypal/create',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({c,n})});if(r.status===503){m.textContent='الدفع بـ PayPal لسه مش مفعّل.';b.disabled=false;return}const d=await r.json().catch(()=>({}));if(!r.ok||!d.id){m.textContent='تعذّر بدء الدفع، جرّب تاني.';b.disabled=false;return}localStorage.setItem('hskpp',JSON.stringify({id:d.id,c,n}));let u='';try{const x=new URL(d.url);if(x.protocol==='https:'&&(x.hostname==='www.paypal.com'||x.hostname==='www.sandbox.paypal.com'))u=x.href}catch(_){}if(!u){localStorage.removeItem('hskpp');m.textContent='تعذّر بدء الدفع، جرّب تاني.';b.disabled=false;return}location.href=u}catch(e){m.textContent='مفيش اتصال، جرّب تاني.';b.disabled=false}}};
 view.about=()=>{app.innerHTML='<h1>عن المنصة</h1><div class="card"><p>المعاني العربية مكتوبة بالذكاء الاصطناعي وبتتراجع، بلّغنا عن أي غلط.</p><p class="mut">لو لقيت كلمة معناها غلط كلّمنا على واتساب وهنصلحها.</p></div>'};
