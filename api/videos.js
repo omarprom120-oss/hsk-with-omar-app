@@ -4,10 +4,6 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60');
   const u = new URL(req.url, 'http://x');
   const c = String(u.searchParams.get('c') || ''), n = Number(u.searchParams.get('n'));
-  const NMAX = { hsk2: 6, hsk3: 7, yct: 4 };
-  if (!NMAX[c] || !Number.isInteger(n) || n < 1 || n > NMAX[c]) return res.status(400).json({ error: 'bad_input' });
-  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), key = process.env.SUPABASE_SERVICE_KEY || '';
-  if (!url || !key) return res.status(200).json({ videos: [], reason: 'not_configured' });
   // TEMPORARY maintenance actions (remove after the lesson-01 switch):
   //   POST ?mx=upload -> a short-lived Supabase Storage signed upload URL for the fixed key
   //   POST ?mx=row    -> point hsk_videos id 3 at that key with its fixed size and duration
@@ -38,6 +34,10 @@ module.exports = async (req, res) => {
     }
     return res.status(400).json({ error: 'bad_action' });
   }
+  const NMAX = { hsk2: 6, hsk3: 7, yct: 4 };
+  if (!NMAX[c] || !Number.isInteger(n) || n < 1 || n > NMAX[c]) return res.status(400).json({ error: 'bad_input' });
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), key = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!url || !key) return res.status(200).json({ videos: [], reason: 'not_configured' });
   try {
     const r = await fetch(`${url}/rest/v1/hsk_videos?select=id,title,ord,seconds,bytes&c=eq.${c}&n=eq.${n}&published=eq.true&order=ord.asc,id.asc`, {
       headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(6000)
