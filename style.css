@@ -75,3 +75,24 @@ html[data-theme=light] .lock{background:#f5c4512e;color:#8a5f08}
 html[data-theme=light] #upd{background:#f5b942;color:#1b1400}
 
 html.auth #gate{display:none}
+
+/* v31: mobile header and word-list fixes */
+header{flex-wrap:nowrap}
+header b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+header small{white-space:nowrap}
+header .chip{padding:4px 9px;font-size:12px}
+@media(max-width:480px){
+ header{gap:6px;padding:8px 10px}
+ header small{display:none}
+ header b{font-size:15px}
+ .logo{width:32px;height:32px;font-size:18px;border-radius:10px}
+ header .chip{font-size:11px;padding:4px 7px}
+}
+@media(max-width:560px){
+ table,table tbody,table tr,table td{display:block;width:100%}
+ table tr{border:1px solid #ffffff14;border-radius:14px;padding:10px;margin-bottom:10px;background:var(--card)}
+ table td{border:0;padding:2px 0;text-align:right}
+ table td.h{font-size:26px}
+ table td+td{color:var(--mut)}
+ html[data-theme=light] table tr{border-color:#00000014}
+}
