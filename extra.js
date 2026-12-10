@@ -34,9 +34,9 @@ function progressCard(){const c=cv(1080,1350),x=c.getContext('2d');const g=x.cre
  const tot=Object.keys(S.learned).length,box=[[tot,'كلمة اتعلمتها'],[S.pts,'نقطة'],[streak(),'يوم متتالي'],[Object.keys(S.days).length,'يوم مذاكرة']];
  box.forEach((b,i)=>{const bx=110+(i%2)*450,by=580+Math.floor(i/2)*270;x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(bx,by,410,230,28);x.fill();txt(x,by+120,String(b[0]),104,'#fff',{x:bx+205});txt(x,by+190,b[1],40,'#f5c451',{x:bx+205,w:'500'})});
  txt(x,1180,'بتعلّم صيني بالعربي',46,'#fff',{w:'500'});txt(x,1250,location.host,38,'#9fd0ff',{dir:'ltr',w:'500'});return c}
-function certCard(name,lv,words){const c=cv(1600,1130),x=c.getContext('2d');x.fillStyle='#fffaf0';x.fillRect(0,0,1600,1130);x.strokeStyle='#b8860b';x.lineWidth=14;x.strokeRect(40,40,1520,1050);x.lineWidth=3;x.strokeRect(70,70,1460,990);
+function certCard(name,lv,words,total){const c=cv(1600,1130),x=c.getContext('2d');x.fillStyle='#fffaf0';x.fillRect(0,0,1600,1130);x.strokeStyle='#b8860b';x.lineWidth=14;x.strokeRect(40,40,1520,1050);x.lineWidth=3;x.strokeRect(70,70,1460,990);
  txt(x,190,'学',130,'#b8860b',{zh:1});txt(x,290,'شهادة إتمام مستوى',92,'#0b1020');txt(x,380,'تشهد منصة HSK مع عمر بأن',46,'#444',{w:'500'});
- txt(x,520,name,110,'#1d3a7a');txt(x,630,'أتمّ بنجاح مستوى',46,'#444',{w:'500'});txt(x,740,lv,92,'#0b1020',{dir:'ltr'});txt(x,820,'وتعلّم '+words+' كلمة',46,'#444',{w:'500'});
+ txt(x,520,name,110,'#1d3a7a');txt(x,630,'أتمّ بنجاح مستوى',46,'#444',{w:'500'});txt(x,740,lv,92,'#0b1020',{dir:'ltr'});txt(x,820,'وتعلّم '+words+' من '+total+' كلمة',46,'#444',{w:'500'});
  txt(x,940,fmtD(),42,'#444',{w:'500'});txt(x,1015,'شهادة من المنصة وليست شهادة HSK الرسمية',34,'#777',{w:'400'});return c}
 const dl=(c,fn)=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=fn;document.body.appendChild(a);a.click();a.remove()};
 async function share(c,fn,t){try{const bl=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([bl],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -48,6 +48,6 @@ view.cert=async()=>{await baseLoad();const done=[];for(const [c,v] of Object.ent
  $('#cn').oninput=()=>{S.name=$('#cn').value.trim().slice(0,40);save();draw()};draw();
  const T='تعلّم الصينية بالعربي مع HSK مع عمر: '+location.origin+location.pathname;
  $('#ps').onclick=()=>share(progressCard(),'hsk-progress.png',T);$('#pd').onclick=()=>dl(progressCard(),'hsk-progress.png');
- document.querySelectorAll('.cs').forEach(b=>b.onclick=()=>{const [c,n,N]=done[b.dataset.i];share(certCard(nm(),LN(c,n),N),'hsk-certificate.png',T)});
- document.querySelectorAll('.cd').forEach(b=>b.onclick=()=>{const [c,n,N]=done[b.dataset.i];dl(certCard(nm(),LN(c,n),N),'hsk-certificate.png')})};
+ document.querySelectorAll('.cs').forEach(b=>b.onclick=()=>{const [c,n,N,d]=done[b.dataset.i];share(certCard(nm(),LN(c,n),d,N),'hsk-certificate.png',T)});
+ document.querySelectorAll('.cd').forEach(b=>b.onclick=()=>{const [c,n,N,d]=done[b.dataset.i];dl(certCard(nm(),LN(c,n),d,N),'hsk-certificate.png')})};
 route();
