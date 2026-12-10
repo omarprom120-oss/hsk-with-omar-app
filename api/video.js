@@ -40,7 +40,7 @@ module.exports = async (req, res) => {
   try {
     const full = await store.playUrl(v.object_key, 3600);
     if (!full) return res.status(503).json({ error: 'unavailable' });
-    if (u.searchParams.get('json') === '1') return res.status(200).json({ url: full });
+    if (u.searchParams.get('json') === '1') return res.status(200).json({ url: full, ...(process.env.HSK1_MIC_OBJECT_KEY && v.c === 'hsk2' && +v.n === 1 && v.object_key === process.env.HSK1_MIC_OBJECT_KEY ? { practice: 'hsk1-lesson1-prototype-v1' } : {}) });
     res.setHeader('Location', full);
     return res.status(302).end();
   } catch (e) { return res.status(503).json({ error: 'unavailable' }) }

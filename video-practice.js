@@ -1,0 +1,148 @@
+'use strict';
+// Mic practice stop for HSK lesson videos.
+// Pauses the lesson at the cue, records the learner, compares his pitch curve to the
+// native model with the same engine the offline check uses, and only lets the lesson
+// continue on a match. A miss says which part drifted and which way, and replays the model.
+function bindVideoPractice(video, opts) {
+  const cfg = Object.assign({ cue: 238.49, typeCue: 318.38, duration: 880.44, word: '你好', model: '/practice-nihao.wav' }, opts || {});
+  const panel = document.createElement('section');
+  panel.className = 'card mic-practice';
+  panel.dir = 'rtl'; panel.hidden = true;
+  panel.innerHTML = `<h2>دورك: <b lang="zh">你好</b> <bdi>nǐ hǎo</bdi></h2>
+    <p class="mut">اسمع الموديل، وبعدين دوس على الزرار واتكلم. المنحنى الأخضر هو الموديل، والأصفر صوتك.</p>
+    <div class="mic-controls"><button class="btn sm g" data-a="model">اسمع الموديل</button><button class="btn sm" data-a="record">سجّل صوتك</button><button class="btn sm g" data-a="continue" disabled>كمّل الدرس</button><button class="btn sm g" data-a="skip">تخطّي</button></div>
+    <audio preload="auto" src="` + cfg.model + `"></audio>
+    <p class="mut" data-status role="status" aria-live="polite">جاهز.</p>
+    <canvas width="760" height="168" aria-label="منحنى النغمة: الموديل وصوتك"></canvas>
+    <p class="mut" data-attempt></p>`;
+  const tpanel = document.createElement('section');
+  tpanel.className = 'card type-practice';
+  tpanel.dir = 'rtl'; tpanel.hidden = true;
+  tpanel.innerHTML = `<h2>اكتبها: <b lang="zh">你好</b> <bdi>nǐ hǎo</bdi></h2>
+    <p class="mut">اكتب الكلمة على الكيبورد وبعدين دوس إنتر.</p>
+    <input class="type-in" dir="ltr" lang="zh" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" aria-label="اكتب الكلمة بالصيني">
+    <p class="mut" data-tstatus role="status" aria-live="polite">مستني كتابتك.</p>
+    <div class="mic-controls"><button class="btn sm g" data-t="submit">إنتر</button><button class="btn sm g" data-t="continue" disabled>كمّل الدرس</button><button class="btn sm g" data-t="skip">تخطّي</button></div>`;
+  video.parentElement.after(panel);
+  video.parentElement.after(tpanel);
+  const $ = s => panel.querySelector(s), btn = k => $('[data-a=' + k + ']');
+  const model = $('audio'), cv = $('canvas'), ctx = cv.getContext('2d');
+  let state = 'armed', micDone = false, typeDone = false, dead = false, gen = 0, stream, proc, ac, chunks = [], timer, refShape = null, cmp = null, attempts = 0;
+  const status = t => { $('[data-status]').textContent = t; };
+  const attempt = () => { $('[data-attempt]').textContent = attempts ? 'محاولة ' + attempts : ''; };
+
+  fetch(cfg.model).then(r => r.arrayBuffer()).then(b => {
+    const w = HSK.readWav(new Uint8Array(b));
+    refShape = HSK.contour(w.pcm, w.rate, 12, {}).shape;
+    draw();
+  }).catch(() => {});
+
+  function draw() {
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#455370'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(8, h / 2); ctx.lineTo(w - 8, h / 2); ctx.stroke();
+    function line(shape, color, width) {
+      if (!shape || !shape.length) return;
+      let mn = Math.min.apply(null, shape), mx = Math.max.apply(null, shape);
+      if (cmp) { mn = Math.min(mn, Math.min.apply(null, cmp.ref)); mx = Math.max(mx, Math.max.apply(null, cmp.ref)); }
+      const sp = (mx - mn) || 1;
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      shape.forEach((v, i) => {
+        const x = 8 + (i / (shape.length - 1)) * (w - 16), y = h - 8 - ((v - mn) / sp) * (h - 16);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    line(refShape, '#4be08a', 4);
+    if (cmp) line(cmp.user, '#ffd166', 4);
+  }
+
+  function stopRec() {
+    if (state !== 'recording') return;
+    clearTimeout(timer); state = 'stop';
+    if (proc) { try { proc.onaudioprocess = null; proc.disconnect(); } catch (_) {} proc = null; }
+    const rate = ac ? ac.sampleRate : 44100;
+    const n = chunks.reduce((a, c) => a + c.length, 0), pcm = new Float32Array(n);
+    let o = 0; for (const c of chunks) { pcm.set(c, o); o += c.length; }
+    chunks = [];
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    btn('record').disabled = false; btn('record').textContent = attempts ? 'جرّب تاني' : 'سجّل صوتك';
+    if (!n) { status('مسجلتش حاجة. جرّب تاني.'); return; }
+    // span from first to last voiced frame
+    const fr = Math.max(1, Math.round(rate * 0.02)); let pk = 0; const frms = [];
+    for (let i = 0; i + fr <= pcm.length; i += fr) { let s = 0; for (let j = i; j < i + fr; j++) s += pcm[j] * pcm[j]; const r = Math.sqrt(s / fr); frms.push(r); if (r > pk) pk = r; }
+    const th = pk * 0.06; let a = 0, b = frms.length - 1;
+    while (a < b && frms[a] < th) a++; while (b > a && frms[b] < th) b--;
+    const voiced = pcm.slice(a * fr, Math.min(pcm.length, (b + 1) * fr));
+    if (voiced.length < rate * 0.15) { attempts++; attempt(); status('مسمعتش صوت. جرّب تاني.'); return; }
+    if (!refShape) { status('الموديل لسه بيتحمّل. جرّب تاني بعد لحظة.'); return; }
+    const c = HSK.contour(voiced, rate, 12, {});
+    const res = HSK.compare(c.shape, refShape, {});
+    const fb = HSK.feedback(cfg.word, res);
+    cmp = { user: res.user, ref: res.ref }; attempts++; attempt(); draw();
+    status(fb.text);
+    if (res.verdict === 'good') { btn('continue').disabled = false; status('مظبوط، منحناك زي الموديل. كمّل الدرس.'); }
+    else { setTimeout(() => { if (!dead && state === 'stop') { model.currentTime = 0; model.play().catch(() => {}); } }, 400); }
+  }
+
+  async function startRec() {
+    if (state === 'recording' || dead) return;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (dead || state !== 'stop') { stream.getTracks().forEach(t => t.stop()); stream = null; return; }
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      await ac.resume();
+      const src = ac.createMediaStreamSource(stream);
+      proc = ac.createScriptProcessor(4096, 1, 1); chunks = [];
+      proc.onaudioprocess = e => { if (state === 'recording') chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(proc); proc.connect(ac.destination);
+      state = 'recording'; btn('record').disabled = true; status('بسمعك…');
+      timer = setTimeout(stopRec, 2600);
+    } catch (_) {
+      state = 'stop'; status('الميكروفون مش متاح. اسمح باستخدامه أو اتخطّى.');
+    }
+  }
+
+  btn('model').onclick = () => { if (state === 'recording') return; model.currentTime = 0; model.play().catch(() => status('صوت الموديل مش متاح.')); };
+  btn('record').onclick = startRec;
+  panel.addEventListener('pointerdown', e => { if (state === 'stop' && !e.target.closest('button')) startRec(); });
+
+  function resume() {
+    state = 'armed'; micDone = true; panel.hidden = true; video.controls = true; video.play().catch(() => {});
+  }
+  btn('continue').onclick = resume;
+  btn('skip').onclick = () => { status('اتخطّى.'); resume(); };
+
+  const t$ = s => tpanel.querySelector(s), tbtn = k => tpanel.querySelector('[data-t=' + k + ']');
+  const tin = t$('.type-in'), tstatus = t$('[data-tstatus]');
+  function submitType() {
+    const val = tin.value.replace(/\s+/g, '');
+    if (!val) { tstatus.textContent = 'لسه مكتبتش حاجة.'; return; }
+    if (val === cfg.word || val === '你') { tbtn('continue').disabled = false; tstatus.textContent = 'مظبوط. كمّل الدرس.'; }
+    else { tbtn('continue').disabled = true; tstatus.textContent = 'دي مش الكلمة اللي في الدرس. اكتب ' + cfg.word + ' زي ما هي في الكارت.'; }
+  }
+  tbtn('submit').onclick = submitType;
+  tin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitType(); } });
+  tbtn('continue').onclick = () => { state = 'armed'; typeDone = true; tpanel.hidden = true; video.controls = true; video.play().catch(() => {}); };
+  tbtn('skip').onclick = () => { tstatus.textContent = 'اتخطّى.'; tbtn('continue').onclick(); };
+
+  function maybeStop() {
+    if (state === 'armed' && !typeDone && Number.isFinite(video.duration) && Math.abs(video.duration - cfg.duration) <= 1 && video.currentTime >= cfg.typeCue) {
+      state = 'typing'; video.pause(); video.currentTime = cfg.typeCue; video.controls = false;
+      tpanel.hidden = false; tin.value = ''; tin.focus({ preventScroll: true }); tpanel.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (state !== 'armed' || micDone) return;
+    if (!Number.isFinite(video.duration) || Math.abs(video.duration - cfg.duration) > 1) return;
+    if (video.currentTime < cfg.cue) return;
+    state = 'stop'; video.pause(); video.currentTime = cfg.cue; video.controls = false;
+    panel.hidden = false; draw(); btn('record').focus({ preventScroll: true }); panel.scrollIntoView({ block: 'nearest' });
+  }
+  const keepPaused = () => { if (state === 'stop' || state === 'recording' || state === 'typing') video.pause(); else maybeStop(); };
+  video.addEventListener('timeupdate', maybeStop);
+  video.addEventListener('seeked', maybeStop);
+  video.addEventListener('play', keepPaused);
+  return () => { dead = true; tpanel.remove(); clearTimeout(timer); if (proc) { try { proc.disconnect(); } catch (_) {} } if (stream) stream.getTracks().forEach(t => t.stop()); if (ac) { try { ac.close(); } catch (_) {} } panel.remove(); video.removeEventListener('timeupdate', maybeStop); video.removeEventListener('seeked', maybeStop); video.removeEventListener('play', keepPaused); };
+}

@@ -61,10 +61,11 @@ const dueKeys=()=>Object.entries(S.srs).filter(([k,v])=>v.due<=Date.now()).map((
 // unlock codes (manual payment flow)
 const view={};
 const authed=()=>{try{return !!JSON.parse(localStorage.getItem('hska'))}catch(_){return false}};
-function route(){const g=!authed();document.body.classList.toggle('gated',g);if(g){if(!view.account)return;window.scrollTo(0,0);return view.account([])}const h=location.hash.slice(1)||'/';const p=h.split('/').filter(Boolean);const r=p[0]||'home';if(lazy(r))return;
+let disposeVideoPractice;
+function route(){if(disposeVideoPractice){disposeVideoPractice();disposeVideoPractice=null;}const g=!authed();document.body.classList.toggle('gated',g);if(g){if(!view.account)return;window.scrollTo(0,0);return view.account([])}const h=location.hash.slice(1)||'/';const p=h.split('/').filter(Boolean);const r=p[0]||'home';if(lazy(r))return;
  document.querySelectorAll('nav.tab a').forEach(a=>a.classList.toggle('on',a.dataset.r===(['level','study','lessons','pay'].includes(r)?'levels':r)));
  window.scrollTo(0,0);(view[r]||view.home)(p.slice(1))}
-const LAZY={admin:['admin.js','vids.js'],cert:['extra.js'],reminders:['extra.js']};let lzBusy=false;
+const LAZY={admin:['admin.js','vids.js'],cert:['extra.js'],reminders:['extra.js'],video:['engine.js','video-practice.js']};let lzBusy=false;
 function lazy(r){const need=(LAZY[r]||[]).filter(f=>!document.querySelector('script[data-lz="'+f+'"]'));if(!need.length)return false;if(lzBusy)return true;lzBusy=true;
  (function n(i){if(i>=need.length){lzBusy=false;route();return}const s=document.createElement('script');s.src=need[i];s.dataset.lz=need[i];s.onload=s.onerror=()=>n(i+1);document.body.appendChild(s)})(0);return true}
 addEventListener('hashchange',route);
@@ -90,11 +91,13 @@ view.level=async([c,n])=>{n=+n;const d=await load(c),L=d[n];const un=unlocked(c,
 view.video=async([id])=>{id=+id;app.innerHTML='<p class="mut">جاري التحميل…</p>';
  let tk=null;try{tk=await token()}catch(_){}
  let r=null;try{r=await fetch('/api/video?id='+id+'&json=1',{headers:tk?{Authorization:'Bearer '+tk}:{}})}catch(_){}
+ if(location.hash!=='#/video/'+id)return;
  if(!r)return app.innerHTML='<div class="card">مفيش اتصال</div>';
  if(r.status===403)return app.innerHTML='<div class="card" style="border-color:var(--gold)">🔒 الفيديو ده ضمن مستوى مدفوع. افتح المستوى الأول عشان تشوفه.<br><a class="btn sm" style="margin-top:8px" href="#/levels">المستويات</a></div>';
  if(!r.ok)return app.innerHTML='<div class="card">الفيديو مش متاح دلوقتي.</div>';
- const j=await r.json();if(!j.url)return app.innerHTML='<div class="card">الفيديو مش متاح دلوقتي.</div>';
- app.innerHTML=`<a class="mut" href="javascript:history.back()">← رجوع</a><h1>🎬 درس</h1><div class="card" style="padding:8px"><video controls playsinline preload="metadata" style="width:100%;border-radius:12px;background:#000" src="${esc(j.url)}"></video></div>`;};
+ const j=await r.json();if(location.hash!=='#/video/'+id)return;if(!j.url)return app.innerHTML='<div class="card">الفيديو مش متاح دلوقتي.</div>';
+ app.innerHTML=`<a class="mut" href="javascript:history.back()">← رجوع</a><h1>🎬 درس</h1><div class="card" style="padding:8px"><video controls playsinline preload="metadata" style="width:100%;border-radius:12px;background:#000" src="${esc(j.url)}"></video></div>`;
+ if(j.practice==='hsk1-lesson1-prototype-v1'&&typeof bindVideoPractice==='function') disposeVideoPractice=bindVideoPractice(app.querySelector('video'));};
 function words(c,n,L){return unlocked(c,n)?L:L.slice(0,10)}
 let EX=null;const exLoad=()=>EX?Promise.resolve():fetch('ex.json').then(r=>r.json()).then(j=>EX=j).catch(()=>EX={});
 const exH=(c,n,w)=>{const D=EX&&EX[c+':'+n],e=D&&(D[w.h+'#'+w.p]||D[w.h]);return e?`<div class="ex"><div class="ez" lang="zh" dir="ltr" data-say="${esc(e[0])}">${esc(e[0])} 🔊</div><div class="mut" dir="ltr">${esc(e[1])}</div><div>${esc(e[2])}</div><div class="mut" style="font-size:11px">مثال مكتوب بالذكاء الاصطناعي</div></div>`:''};

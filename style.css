@@ -96,3 +96,13 @@ header .chip{padding:4px 9px;font-size:12px}
  table td+td{color:var(--mut)}
  html[data-theme=light] table tr{border-color:#00000014}
 }
+.mic-practice { margin-top:12px; }
+.mic-practice[hidden] { display:none; }
+.mic-practice h2 { margin-top:0; }
+.mic-practice canvas { display:block;width:100%;height:auto;background:#111c32;border-radius:10px;margin:8px 0 12px; }
+.mic-controls { display:flex;gap:.45rem;flex-wrap:wrap; }
+.mic-controls button:disabled { opacity:.48;cursor:default; }
+.type-practice { margin-top:12px; }
+.type-practice[hidden] { display:none; }
+.type-practice h2 { margin-top:0; }
+.type-practice .type-in { width:100%;font-size:26px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff26;background:#0b1020;color:var(--tx);text-align:center;letter-spacing:.08em;margin:6px 0 10px; }
