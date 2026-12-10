@@ -34,14 +34,14 @@ let AU=null;fetch('audio.json').then(r=>r.json()).then(j=>AU=j).catch(()=>{});le
 function sayTTS(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 const WARM=new Set();
 function warm(list){if(!list||!AU)return;
- const ids=list.slice(0,30).map(w=>AU[w.h]).filter(Boolean);
+ const ids=list.slice(0,30).map(w=>AU[String(w.h||'').replace(/\s*[｜|].*$/,'')]).filter(Boolean);
  if(!ids.length)return;
  const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;
  if(sw){sw.postMessage({type:'cache-audio',ids});return}
  ids.forEach(id=>{if(WARM.has(id))return;WARM.add(id);
   fetch('audio/'+id+'.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status)}).catch(e=>{WARM.delete(id);console.warn('[audio] could not preload audio/'+id+'.mp3:',e.message)})})}
 function say(t){try{speechSynthesis.cancel()}catch(e){}if(curA){try{curA.pause()}catch(e){}curA=null}
- const raw=t;t=String(t||'').replace(/[（(][^）)]*[）)]/g,'').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]/g,'').trim()||raw;const id=AU&&AU[t];
+ const raw=t;t=String(t||'').replace(/[（(][^）)]*[）)]/g,'').replace(/\s*[｜|].*$/,'').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]/g,'').trim()||raw;const id=AU&&AU[t];
  if(!id){console.warn('[audio] no bundled file for "'+t+'" - using the device voice');return sayTTS(t)}
  fetch('audio/'+id+'.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()}).then(b=>{const a=new Audio(URL.createObjectURL(b));curA=a;a.onended=()=>URL.revokeObjectURL(a.src);return a.play()})
   .catch(e=>{console.warn('[audio] bundled file missing for "'+t+'" (audio/'+id+'.mp3): '+e.message+' - falling back to the device voice');sayTTS(t)})}
