@@ -9,6 +9,8 @@ module.exports = async (req, res) => {
   //   POST ?mx=row    -> point hsk_videos id 3 at that key with its fixed size and duration
   const mx = String(u.searchParams.get('mx') || '');
   if (mx) {
+    const url = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), key = process.env.SUPABASE_SERVICE_KEY || '';
+    if (!url || !key) return res.status(503).json({ error: 'not_configured' });
     if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
     const K = 'hsk2/1/hsk2-1-lesson-01-v2.mp4';
     if (mx === 'upload') {
