@@ -67,6 +67,15 @@
  "functions": {
   "api/tutor.js": {
    "maxDuration": 60
+  },
+  "api/paypal/create.js": {
+   "maxDuration": 30
+  },
+  "api/paypal/capture.js": {
+   "maxDuration": 30
+  },
+  "api/paypal/webhook.js": {
+   "maxDuration": 30
   }
  },
  "crons": [
