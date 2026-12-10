@@ -24,7 +24,7 @@ const em=s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 view.account=()=>{
  if(A){app.innerHTML=`<h1>حسابي</h1><div class="card"><div class="mut">مسجّل دخول بـ</div><b dir="ltr">${esc(A.email)}</b><p class="mut">المستويات اللي بتتفعّل لحسابك بتظهر على أي جهاز تدخل منه.</p><button class="btn" id="sy">تحديث مستوياتي</button> <button class="btn g" id="lo">تسجيل خروج</button></div>${ADM?'<a class="card" href="#/admin"><div class="big">🛠️</div>لوحة الأدمن</a>':''}`;
   $('#sy').onclick=async()=>{await sync();toast('تم التحديث');route()};$('#lo').onclick=async()=>{A=null;ADM=false;aSave();for(const k of Object.keys(S.unl))if(!(S.proof&&S.proof[k]))delete S.unl[k];save();for(const k in D)delete D[k];for(const k in FUL)delete FUL[k];try{await caches.delete(PK)}catch(_){}toast('تم الخروج');route()};return}
- if(!document.getElementById('gate'))app.innerHTML=GATE0;
+ if(!document.getElementById('gate')){if(GATE0)app.innerHTML=GATE0;else{location.replace(location.pathname+location.search);return}}
  const msg=t=>$('#am').textContent=t;
  const go=async mode=>{const e=$('#em').value.trim().toLowerCase(),p=$('#pw').value;if(!em(e))return msg('اكتب إيميل صحيح');if(p.length<8)return msg('كلمة السر لازم 8 حروف على الأقل');if(!await sbReady())return msg('مفيش اتصال بالخدمة');
   msg('...');try{if(mode=='su'){const r=await gotrue('signup',{email:e,password:p});if(!r.ok)return msg(r.status==429?'محاولات كتير، جرّب بعد شوية':'تعذّر إنشاء الحساب: '+((r.d&&(r.d.msg||r.d.error_description))||r.status));
@@ -36,16 +36,18 @@ view.account=()=>{
 view.newpw=()=>{if(!A){location.hash='#/account';return}app.innerHTML='<h1>كلمة سر جديدة</h1><div class="card"><input id="np" type="password" dir="ltr" placeholder="8 حروف على الأقل" autocomplete="new-password"><div style="height:10px"></div><button class="btn" id="npb">حفظ</button><div id="nm2" class="mut" style="margin-top:8px"></div></div>';
  $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<8)return $('#nm2').textContent='8 حروف على الأقل';const t=await token();const r=await fetch(SB.url+'/auth/v1/user',{method:'PUT',headers:H(t),body:JSON.stringify({password:p})});if(r.ok){toast('تم تغيير كلمة السر');location.hash='#/account'}else $('#nm2').textContent='تعذّر التغيير'}};
 // pay screen: request tied to the account
-const _pay=view.pay;view.pay=([c,n])=>{_pay([c,n]);n=+n;const box=document.createElement('div');
+const _pay=view.pay;view.pay=([c,n])=>{_pay([c,n]);n=+n;const h0=location.hash;const box=document.createElement('div');
  if(!A){box.innerHTML='<h2>عندك حساب؟</h2><div class="card"><p class="mut">سجّل دخول عشان طلبك يوصل للأدمن ويتفعّل على حسابك تلقائي.</p><a class="btn" href="#/account">تسجيل الدخول</a></div>'}
  else{box.innerHTML=`<h2>طلب فتح على حسابي</h2><div class="card"><p class="mut">بعد التحويل ابعت الطلب هنا، ولما الأدمن يوافق المستوى بيتفتح لحسابك.</p><input id="rph" placeholder="رقم موبايلك" inputmode="numeric"><div style="height:8px"></div><input id="rnt" placeholder="ملاحظة (اختياري)" maxlength="300"><div style="height:8px"></div><button class="btn" id="rq">ابعت الطلب</button></div>`;
-  setTimeout(()=>{const b=$('#rq');if(b)b.onclick=async()=>{b.disabled=true;try{await sync();await rest('hsk_requests',{method:'POST',h:{Prefer:'return=minimal'},body:{user_id:A.id,email:A.email,c,n,phone:$('#rph').value.replace(/\D/g,'').slice(0,20)||null,note:$('#rnt').value.slice(0,300)||null}});toast('✅ الطلب اتبعت');b.textContent='تم الإرسال'}catch(_){toast('تعذّر الإرسال، جرّب تاني');b.disabled=false}}},0)}
+  setTimeout(()=>{if(location.hash!==h0)return;const b=$('#rq');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='جاري الإرسال…';try{await rest('hsk_requests',{method:'POST',h:{Prefer:'return=minimal'},body:{user_id:A.id,email:A.email,c,n,phone:$('#rph').value.replace(/\D/g,'').slice(0,20)||null,note:$('#rnt').value.slice(0,300)||null}});toast('✅ الطلب اتبعت');b.textContent='تم الإرسال';sync().catch(()=>{})}catch(_){toast('تعذّر الإرسال، جرّب تاني');b.textContent='ابعت الطلب';b.disabled=false}}},0)}
  app.appendChild(box)};
 view.admin=async()=>{
  if(!A){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>سجّل دخول بإيميل الأدمن.</p><a class="btn" href="#/account">تسجيل الدخول</a></div>';return}
  app.innerHTML='<h1>لوحة الأدمن</h1><p class="mut">جاري التحميل…</p>';await sync();
+ if(!/^#\/admin/.test(location.hash))return;
  if(!ADM){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>الحساب ده مش أدمن.</p></div>';return}
  try{const [pr,rq,un]=await Promise.all([rest('hsk_profiles?select=user_id,email,name,created_at,last_seen&order=created_at.desc&limit=500',{h:{Prefer:'count=exact'}}),rest('hsk_requests?select=id,email,c,n,phone,note,status,created_at&order=created_at.desc&limit=200'),rest('hsk_unlocks?select=user_id,c,n&limit=5000')]);
+  if(!/^#\/admin/.test(location.hash))return;
   const total=(pr.h.get('content-range')||'').split('/')[1]||pr.d.length;const pend=rq.d.filter(x=>x.status=='pending');const by={};un.d.forEach(x=>(by[x.user_id]=by[x.user_id]||[]).push(x.c+x.n));
   const wk=Date.now()-7*864e5,act=pr.d.filter(p=>Date.parse(p.last_seen)>wk).length;
   const LV=Object.entries(CUR).flatMap(([c,v])=>v.lv.map(n=>`<option value="${c}|${n}">${esc(LN(c,n))}</option>`)).join('');
@@ -60,10 +62,10 @@ view.admin=async()=>{
   $('#gon').onclick=()=>gr(true);$('#goff').onclick=()=>gr(false)}catch(_){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>تعذّر التحميل. جرّب تاني.</p></div>'}};
 
 // v30: redeem a general unlock code (admin picks discount %, max uses and the levels it covers)
-const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);const box=document.createElement('div');
+const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);const h0=location.hash;const box=document.createElement('div');
  box.innerHTML='<h2>عندك كود تفعيل؟</h2><div class="card"><p class="mut">الكود بيفتح المستويات اللي هو مخصص لها على حسابك على طول.</p><input id="gc" placeholder="XXXX-XXXX" dir="ltr" autocapitalize="characters"><div style="height:8px"></div><button class="btn" id="gcb">تفعيل الكود</button><div id="gcm" class="mut" style="margin-top:8px"></div></div>';
  app.appendChild(box);
- setTimeout(()=>{const b=$('#gcb');if(!b)return;b.onclick=async()=>{const m=$('#gcm');const code=$('#gc').value.trim();if(!code)return m.textContent='اكتب الكود';if(!A)return m.textContent='سجّل دخول الأول عشان الكود يتفعّل على حسابك.';
+ setTimeout(()=>{if(location.hash!==h0)return;const b=$('#gcb');if(!b)return;b.onclick=async()=>{const m=$('#gcm');const code=$('#gc').value.trim();if(!code)return m.textContent='اكتب الكود';if(!A)return m.textContent='سجّل دخول الأول عشان الكود يتفعّل على حسابك.';
   b.disabled=true;m.textContent='...';
   try{const r=await rest('rpc/hsk_redeem_code',{method:'POST',body:{p_code:code}});const d=r.d||{};
    if(d.ok){const lv=(d.levels||[]).map(x=>x[0]==='all'?'كل المستويات':LN(x[0],+x[1])).join(' ، ');

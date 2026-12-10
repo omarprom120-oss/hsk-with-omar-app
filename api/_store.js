@@ -50,8 +50,7 @@ function r2sign(method, key, expires) {
 }
 
 // ---- interface ----
-async function playUrl(key, seconds = 3600) {
-  if (backend() === 's3') return r2sign('GET', key, seconds);
+async function sbSign(key, seconds = 3600) {
   const r = await fetch(`${SB_URL()}/storage/v1/object/sign/hsk-videos/${key}`, {
     method: 'POST',
     headers: { apikey: SB_KEY(), Authorization: 'Bearer ' + SB_KEY(), 'Content-Type': 'application/json' },
@@ -62,6 +61,30 @@ async function playUrl(key, seconds = 3600) {
   const j = await r.json();
   if (!j || !j.signedURL) return null;
   return SB_URL() + '/storage/v1' + String(j.signedURL).replace(/^\/storage\/v1/, '');
+}
+
+async function playUrl(key, seconds = 3600) {
+  if (backend() === 's3') return r2sign('GET', key, seconds);
+  return sbSign(key, seconds);
+}
+
+// Per-object playback: a lesson may live on either backend. Try the Supabase bucket first
+// (new lessons are uploaded there while Backblaze is unavailable), then fall back to the S3/B2
+// object so every lesson that already works keeps working unchanged.
+async function sbHas(key) {
+  if (!SB_URL() || !SB_KEY()) return false;
+  const r = await fetch(`${SB_URL()}/storage/v1/object/hsk-videos/${key}`, {
+    method: 'HEAD',
+    headers: { apikey: SB_KEY(), Authorization: 'Bearer ' + SB_KEY() },
+    signal: AbortSignal.timeout(6000)
+  });
+  return r.ok;
+}
+
+async function playUrlFor(key, seconds = 3600) {
+  if (backend() === 'supabase') return playUrl(key, seconds);
+  try { if (await sbHas(key)) { const u = await sbSign(key, seconds); if (u) return u } } catch (e) { }
+  return playUrl(key, seconds);
 }
 
 async function uploadUrl(key, seconds = 3600) {
@@ -104,4 +127,4 @@ async function remove(key) {
   }).catch(() => { });
 }
 
-module.exports = { backend, playUrl, uploadUrl, putObject, remove };
+module.exports = { backend, playUrl, playUrlFor, uploadUrl, putObject, remove };

@@ -106,3 +106,5 @@ header .chip{padding:4px 9px;font-size:12px}
 .type-practice[hidden] { display:none; }
 .type-practice h2 { margin-top:0; }
 .type-practice .type-in { width:100%;font-size:26px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff26;background:#0b1020;color:var(--tx);text-align:center;letter-spacing:.08em;margin:6px 0 10px; }
+/* v31: the update banner sits above the tab bar; keep it from covering the last rows of a page */
+body:has(#upd){padding-bottom:150px}
