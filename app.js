@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app');
 const WA='201119436671';
-const CUR={hsk2:{t:'HSK 2.0 (المنهج القديم)',s:'6 مستويات · 4,996 كلمة',lv:[1,2,3,4,5,6]},hsk3:{t:'HSK 3.0 (المنهج الجديد)',s:'7 مستويات · 11,065 كلمة',lv:[1,2,3,4,5,6,7]},yct:{t:'YCT للناشئين',s:'4 مستويات · 600 كلمة',lv:[1,2,3,4]}};
+const CUR={hsk2:{t:'HSK 2.0 (المنهج القديم)',s:'6 مستويات · 5000 كلمة',lv:[1,2,3,4,5,6]},hsk3:{t:'HSK 3.0 (المنهج الجديد)',s:'7 مستويات · 11,092 كلمة',lv:[1,2,3,4,5,6,7]},yct:{t:'YCT للناشئين',s:'4 مستويات · 600 كلمة',lv:[1,2,3,4]}};
 const LN=(c,n)=>c==='hsk3'&&n==7?'HSK 3.0 · المستوى 7-9':c==='yct'?'YCT '+n:(c==='hsk3'?'HSK 3.0 ':'HSK ')+n;
 const PRICE=100;
 let S=JSON.parse(localStorage.getItem('hsk')||'{}');
@@ -9,8 +9,7 @@ S.learned=S.learned||{};S.srs=S.srs||{};S.pts=S.pts||0;S.unl=S.unl||{};S.hist=S.
 const save=()=>localStorage.setItem('hsk',JSON.stringify(S));
 const D={};
 let BASE=null;const CNT={},FUL={};
-const offline=()=>{app.innerHTML='<div class="card" style="border-color:var(--gold)">📶 محتاج نت<br><span class="mut">أول مرة بس: لازم اتصال عشان أحمل الكلمات على الجهاز. بعد كده بيشتغل من غير نت.</span><br><button class="btn sm" style="margin-top:8px" id="orl">جرّب تاني</button></div>';const b=document.getElementById('orl');if(b)b.onclick=()=>location.reload()};
-const baseLoad=()=>BASE?Promise.resolve(BASE):fetch('base.json').then(r=>r.json()).then(j=>BASE=j).catch(()=>{offline();return new Promise(()=>{})});
+const baseLoad=()=>BASE?Promise.resolve(BASE):fetch('base.json').then(r=>r.json()).then(j=>BASE=j);
 const PK='hsk-paid',WEEK=6048e5;
 // Paid levels come from /api/level after the server verifies a code or an account unlock; kept in the Cache API for offline use.
 async function getFull(c,n){const k=c+n;if(FUL[k])return FUL[k];let pc=null;try{pc=await caches.open(PK)}catch(_){}
@@ -71,7 +70,7 @@ function lazy(r){const need=(LAZY[r]||[]).filter(f=>!document.querySelector('scr
  (function n(i){if(i>=need.length){lzBusy=false;route();return}const s=document.createElement('script');s.src=need[i];s.dataset.lz=need[i];s.onload=s.onerror=()=>n(i+1);document.body.appendChild(s)})(0);return true}
 addEventListener('hashchange',route);
 view.home=async()=>{const t=Object.values(S.learned).length;
- app.innerHTML=`<div class="hero"><h1>اتعلّم الصيني من الصفر لـ HSK 6 — بالعربي</h1><p class="mut">11,065 كلمة HSK 3.0 · 4,996 كلمة HSK 2.0 · 600 كلمة YCT · كل مستوى أول مجاني</p><div class="row"><a class="btn" href="#/levels">ابدأ دلوقتي</a><a class="btn g" href="#/placement">حدّد مستواك</a></div></div>
+ app.innerHTML=`<div class="hero"><h1>اتعلّم الصيني من الصفر لـ HSK 6 — بالعربي</h1><p class="mut">11,065 كلمة HSK 3.0 · 4,997 كلمة HSK 2.0 · 600 كلمة YCT · كل مستوى أول مجاني</p><div class="row"><a class="btn" href="#/levels">ابدأ دلوقتي</a><a class="btn g" href="#/placement">حدّد مستواك</a></div></div>
  <div class="grid"><div class="card"><div class="big">${t}</div><div class="mut">كلمة اتعلمتها</div></div><div class="card"><div class="big">${streak()}🔥</div><div class="mut">أيام متتالية</div></div><div class="card"><div class="big">${dueKeys().length}</div><div class="mut">كلمات للمراجعة اليوم</div></div></div>
  <h2>المناهج</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${Object.entries(CUR).map(([c,v])=>`<a class="card" href="#/levels/${c}"><b>${v.t}</b><div class="mut">${v.s}</div></a>`).join('')}</div>
  <h2>ليه المنصة؟</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"><div class="card">🔤 ترجمة عربية لكل كلمة<br><span class="mut">مع النطق والبينيين</span></div><div class="card">🧠 مراجعة بالتكرار المتباعد<br><span class="mut">الكلمة ترجع قبل ما تنساها</span></div><div class="card">🎮 ألعاب واختبارات<br><span class="mut">مطابقة، سلم وثعبان، اختبار نهائي</span></div><div class="card">📴 بتشتغل من غير نت<br><span class="mut">ثبّتها على موبايلك كتطبيق</span></div></div>
@@ -172,7 +171,7 @@ view.tutor=()=>{const T=S.tut=S.tut||{lang:'mix',lvl:'HSK 1',topic:'',m:[]};
   catch(e){T.m.pop();save();draw();const msg=e&&e.error==='not_configured'?'المعلم الذكي لسه مش متفعّل':e&&(e.error==='quota'||e.error==='slow_down')?'الضغط عالي دلوقتي':'المعلم مشغول شوية';const L=$('#log');if(L){L.insertAdjacentHTML('beforeend','<div class="card" style="text-align:center;margin-top:10px">'+msg+'<br><button class="btn" id="rt" style="margin-top:8px">🔄 حاول تاني</button></div>');$('#rt').onclick=()=>{busy=false;send(t)}}else toast(msg)}
   busy=false}
  draw()};
-view.stats=async()=>{const tot=Object.keys(S.learned).length;const tt=11065+4996+600;const days=Object.keys(S.days).sort().slice(-7);
+view.stats=async()=>{const tot=Object.keys(S.learned).length;const tt=11092+5000+600;const days=Object.keys(S.days).sort().slice(-7);
  app.innerHTML=`<h1>إحصائياتي</h1><div class="grid"><div class="card"><div class="big">${tot}</div>كلمات متعلمة</div><div class="card"><div class="big">${S.pts}</div>نقطة</div><div class="card"><div class="big">${streak()}</div>أيام متتالية</div><div class="card"><div class="big">${S.hist.length?Math.round(S.hist.reduce((a,b)=>a+b.sc,0)/S.hist.length):0}%</div>متوسط الاختبارات</div></div><h2>آخر 7 أيام</h2><div class="card">${days.length?days.map(d=>`<div class="row"><span style="width:90px" class="mut">${d.slice(5)}</span><div class="bar sp"><i style="width:${Math.min(100,S.days[d]*4)}%"></i></div></div>`).join(''):'<span class="mut">ابدأ المذاكرة لتظهر هنا</span>'}</div>`};
 const SB={url:'',key:''};fetch('/api/config').then(r=>r.json()).then(c=>{if(c.url&&c.key){SB.url=c.url.replace(/\/$/,'');SB.key=c.key;if(location.hash=='#/leaderboard')route();if(S.lbOn)sbSubmit().catch(()=>{})}}).catch(()=>{});
 const sbOn=()=>SB.url&&SB.key;
