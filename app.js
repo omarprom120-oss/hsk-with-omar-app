@@ -185,17 +185,30 @@ view.leaderboard=()=>{const me=`<div class="card"><div class="row"><b>${esc(S.na
 view.share=()=>{const u=location.origin+location.pathname;app.innerHTML=`<h1>مشاركة المنصة</h1><div class="card"><p>شارك المنصة مع أصحابك:</p><a class="btn" href="https://wa.me/?text=${encodeURIComponent('تعلّم الصينية بالعربي مع HSK مع عمر: '+u)}">واتساب</a> <button class="btn g" id="c">نسخ الرابط</button></div>`;$('#c').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(u);toast('تم النسخ')}};
 view.pay=([c,n])=>{n=/^\d{1,2}$/.test(String(n))?+n:NaN;const MX={hsk2:6,hsk3:7,yct:4};if(!Object.prototype.hasOwnProperty.call(MX,String(c))||!(n>=1&&n<=MX[c])){location.hash='#/levels';return}const PU=10;
  app.innerHTML=`<a class="mut" href="#/level/${c}/${n}">← رجوع</a><h1>فتح ${LN(c,n)}</h1>
- <p class="mut">اختار طريقة الدفع اللي تناسبك. المستوى الأول في كل منهج مجاني.</p>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start">
-  <div class="card"><h2>🇪🇬 داخل مصر</h2><p>السعر: <b>${PRICE} جنيه</b></p>
-   <ol><li>حوّل المبلغ على <b>فودافون كاش</b>: <span dir="ltr" style="user-select:all">01119436671</span><br><span class="mut">اسم الحساب: عمر احمد فاروق</span></li><li>أو تحب تدفع بـ <b>InstaPay</b>؟ ابعت لنا على واتساب ونبعتلك بيانات InstaPay.</li><li>ابعت صورة التحويل على واتساب مع رقمك.</li><li>هيوصلك كود تفعيل، اكتبه تحت.</li></ol>
-   <a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('عايز أفتح '+LN(c,n)+' - هبعت صورة التحويل')}">ابعت على واتساب</a>
-   <h3 style="margin-top:16px">عندي كود</h3><input id="ph" placeholder="رقم موبايلك (نفس الرقم اللي اتفعل عليه)" inputmode="numeric"><div style="height:8px"></div><input id="cd" placeholder="كود التفعيل" dir="ltr"><div style="height:8px"></div><button class="btn" id="ok">تفعيل</button></div>
-  <div class="card"><h2>🌍 خارج مصر</h2><p>السعر: <b>${PU} دولار</b></p>
-   <p class="mut">الدفع بـ PayPal. السعر بالدولار وثابت، ومش بيتحوّل من سعر الجنيه.</p>
-   <button class="btn" id="pp">ادفع بـ PayPal</button><p class="mut" id="ppn"></p></div>
- </div>`;
- $('#ok').onclick=async()=>{const bt=$('#ok');bt.disabled=true;try{const r=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c,n,phone:$('#ph').value,code:$('#cd').value})});if(r.ok){S.unl[c+n]=1;S.proof=S.proof||{};S.proof[c+n]={phone:$('#ph').value,code:$('#cd').value};S.phone=$('#ph').value;save();delete D[c];delete FUL[c+n];toast('✅ تم الفتح');location.hash=`#/level/${c}/${n}`}else if(r.status==429)toast('محاولات كتير، جرّب بعد شوية');else if(r.status==503)toast('التفعيل مش شغال دلوقتي، كلّمنا على واتساب');else toast('❌ كود غلط أو رقم غلط')}catch(e){toast('مفيش اتصال')}bt.disabled=false};
+ <p class="mut">${LN(c,n)} بيتفتح على حسابك للأبد، وترجع له من أي جهاز. المستوى الأول في كل منهج مجاني.</p>
+ <div class="seg" role="tablist">
+  <button class="segbtn on" data-side="eg" type="button" role="tab">🇪🇬 داخل مصر · ${PRICE} جنيه</button>
+  <button class="segbtn" data-side="intl" type="button" role="tab">🌍 خارج مصر · ${PU} دولار</button>
+ </div>
+ <div class="card paypane" id="pane-eg">
+  <div class="price">${PRICE} <small>جنيه</small></div>
+  <p class="paynote">يفتح ${LN(c,n)} على حسابك للأبد.</p>
+  <ol class="steps">
+   <li>حوّل <b>${PRICE} جنيه</b> على فودافون كاش: <span class="vf" dir="ltr" style="user-select:all">01119436671</span> — اسم الحساب: عمر احمد فاروق</li>
+   <li>ابعت صورة التحويل على واتساب مع رقمك، أو اطلب InstaPay من نفس المحادثة.</li>
+   <li>هيوصلك كود تفعيل، اكتبه في آخر الصفحة.</li>
+  </ol>
+  <a class="btn wide" href="https://wa.me/${WA}?text=${encodeURIComponent('عايز أفتح '+LN(c,n)+' - هبعت صورة التحويل')}">ابعت صورة التحويل على واتساب</a>
+  <details class="more"><summary>حوّلت بالفعل؟ ابعت الطلب</summary><div id="reqslot"></div></details>
+ </div>
+ <div class="card paypane" id="pane-intl" hidden>
+  <div class="price">${PU} <small>دولار</small></div>
+  <p class="paynote">الدفع بـ PayPal. السعر بالدولار ثابت، ومش بيتحوّل من سعر الجنيه.</p>
+  <button class="btn wide" id="pp" type="button">ادفع ${PU} دولار بـ PayPal</button>
+  <p class="paynote" id="ppn"></p>
+ </div>
+ <div id="codeslot"></div>`;
+ app.querySelectorAll('.segbtn').forEach(b=>{b.onclick=()=>{app.querySelectorAll('.segbtn').forEach(x=>x.classList.toggle('on',x===b));const eg=b.dataset.side==='eg';$('#pane-eg').hidden=!eg;$('#pane-intl').hidden=eg}});
  $('#pp').onclick=async()=>{const b=$('#pp'),m=$('#ppn');b.disabled=true;m.textContent='جاري تحويلك لـ PayPal…';try{const t=await token();if(!t)throw new Error('auth');const r=await fetch('/api/paypal/create',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({c,n})});if(r.status===503){m.textContent='الدفع بـ PayPal لسه مش مفعّل.';b.disabled=false;return}const d=await r.json().catch(()=>({}));if(!r.ok||!d.id){m.textContent='تعذّر بدء الدفع، جرّب تاني.';b.disabled=false;return}localStorage.setItem('hskpp',JSON.stringify({id:d.id,c,n}));let u='';try{const x=new URL(d.url);if(x.protocol==='https:'&&(x.hostname==='www.paypal.com'||x.hostname==='www.sandbox.paypal.com'))u=x.href}catch(_){}if(!u){localStorage.removeItem('hskpp');m.textContent='تعذّر بدء الدفع، جرّب تاني.';b.disabled=false;return}location.href=u}catch(e){m.textContent='مفيش اتصال، جرّب تاني.';b.disabled=false}}};
 view.about=()=>{app.innerHTML='<h1>عن المنصة</h1><div class="card"><p>المعاني العربية مكتوبة بالذكاء الاصطناعي وبتتراجع، بلّغنا عن أي غلط.</p><p class="mut">لو لقيت كلمة معناها غلط كلّمنا على واتساب وهنصلحها.</p></div>'};
 view.settings=()=>{app.innerHTML=`<h1>الإعدادات</h1><div class="card"><label for="nm">اسمك</label><input id="nm" value="${esc(S.name)}"><div style="height:10px"></div><label for="l">لغة المعاني</label><select id="l"><option value="ar">العربية</option><option value="en" ${S.en?'selected':''}>English</option></select><div style="height:10px"></div><button class="btn" id="s">حفظ</button></div>`;$('#s').onclick=()=>{S.name=$('#nm').value;S.en=$('#l').value==='en';save();toast('تم الحفظ')}};

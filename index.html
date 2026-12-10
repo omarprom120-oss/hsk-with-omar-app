@@ -3,6 +3,29 @@
 <meta name="theme-color" content="#0b1020"><script>try{var t=localStorage.getItem("hsk-theme")||"dark";window.__th=t;document.documentElement.dataset.theme=t;if(t==="light")document.querySelector("meta[name=theme-color]").setAttribute("content","#f6f7fb")}catch(e){}try{if(localStorage.getItem("hska"))document.documentElement.classList.add("auth")}catch(e){}</script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css"></head><body class="gated">
 <header><div class="logo hz">学</div><div><b>HSK مع عمر</b><small>منصة تعلّم الصينية</small></div><div class="sp"></div><span class="chip" id="pts">⭐ 0</span><span class="chip" id="stk">🔥 0</span><button class="chip" id="thm" type="button" aria-label="تبديل الوضع الليلي/النهاري">🌙</button><a class="chip" id="lng" href="#/settings">⚙️</a></header>
-<main id="app"><div id="gate"><div style="text-align:center;margin:18px 0"><div class="logo hz" style="display:inline-flex;width:64px;height:64px;font-size:34px">学</div><h1>HSK مع عمر</h1><p class="mut">سجّل دخول عشان تبدأ تتعلّم صيني</p></div><div class="card"><button class="btn" id="gg" style="width:100%">الدخول بحساب Google</button><div class="mut" style="text-align:center;margin:10px 0">أو بالإيميل</div><label for="em">الإيميل</label><input id="em" type="email" dir="ltr" autocomplete="email"><div style="height:8px"></div><label for="pw">كلمة السر (8 حروف على الأقل)</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><div style="height:10px"></div><button class="btn" id="li">دخول</button> <button class="btn g" id="su">حساب جديد</button> <button class="btn g" id="fp">نسيت كلمة السر؟</button><div id="am" class="mut" style="margin-top:8px"></div></div><p class="mut">حسابك بيحفظ مستوياتك المدفوعة وتقدّمك وبيفضلوا معاك على أي جهاز. أول مستوى في كل منهج مجاني.</p><p class="mut"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></p></div></main>
+<main id="app"><div id="gate"><div class="authwrap">
+ <div class="authart" aria-hidden="true">
+  <div class="stage"><div class="cube">
+   <div class="f1">学</div><div class="f2">HSK</div><div class="f3">中</div><div class="f4">文</div><div class="f5">语</div><div class="f6">你好</div>
+  </div></div>
+  <span class="fg g1">你</span><span class="fg g2">好</span><span class="fg g3">习</span><span class="fg g4">汉</span>
+  <p class="artcap">تعلّم الصينية بالعربي</p>
+ </div>
+ <div class="authform">
+  <div class="brand"><div class="logo hz">学</div><div><b>HSK مع عمر</b><small>منصة تعلّم الصينية</small></div></div>
+  <h1>تسجيل الدخول</h1>
+  <p class="mut sub">حسابك بيحفظ مستوياتك المدفوعة وتقدّمك، وبيفضل معاك على أي جهاز.</p>
+  <button class="btn gfull" id="gg" type="button">الدخول بحساب Google</button>
+  <div class="or"><span>أو بالإيميل</span></div>
+  <label for="em">الإيميل</label>
+  <input id="em" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com">
+  <label for="pw">كلمة السر</label>
+  <input id="pw" type="password" dir="ltr" autocomplete="current-password" placeholder="8 حروف على الأقل">
+  <button class="btn wide" id="li" type="button">دخول</button>
+  <div class="authrow"><button class="link" id="su" type="button">إنشاء حساب جديد</button><button class="link" id="fp" type="button">نسيت كلمة السر؟</button></div>
+  <div id="am" class="mut amsg" role="status"></div>
+  <p class="mut tiny">أول مستوى في كل منهج مجاني · <a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></p>
+ </div>
+</div></div></main>
 <nav class="tab"><a href="#/" data-r="home"><i>🏠</i>الرئيسية</a><a href="#/levels" data-r="levels"><i>📚</i>المستويات</a><a href="#/review" data-r="review"><i>🧠</i>مراجعة</a><a href="#/games" data-r="games"><i>🎮</i>ألعاب</a><a href="#/stats" data-r="stats"><i>📊</i>تقدمي</a><a href="#/more" data-r="more"><i>☰</i>المزيد</a></nav>
 <script src="app.js"></script><script src="acct.js"></script></body></html>

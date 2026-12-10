@@ -36,11 +36,11 @@ view.account=()=>{
 view.newpw=()=>{if(!A){location.hash='#/account';return}app.innerHTML='<h1>كلمة سر جديدة</h1><div class="card"><input id="np" type="password" dir="ltr" placeholder="8 حروف على الأقل" autocomplete="new-password"><div style="height:10px"></div><button class="btn" id="npb">حفظ</button><div id="nm2" class="mut" style="margin-top:8px"></div></div>';
  $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<8)return $('#nm2').textContent='8 حروف على الأقل';const t=await token();const r=await fetch(SB.url+'/auth/v1/user',{method:'PUT',headers:H(t),body:JSON.stringify({password:p})});if(r.ok){toast('تم تغيير كلمة السر');location.hash='#/account'}else $('#nm2').textContent='تعذّر التغيير'}};
 // pay screen: request tied to the account
-const _pay=view.pay;view.pay=([c,n])=>{_pay([c,n]);n=+n;const box=document.createElement('div');
- if(!A){box.innerHTML='<h2>عندك حساب؟</h2><div class="card"><p class="mut">سجّل دخول عشان طلبك يوصل للأدمن ويتفعّل على حسابك تلقائي.</p><a class="btn" href="#/account">تسجيل الدخول</a></div>'}
- else{box.innerHTML=`<h2>طلب فتح على حسابي</h2><div class="card"><p class="mut">بعد التحويل ابعت الطلب هنا، ولما الأدمن يوافق المستوى بيتفتح لحسابك.</p><input id="rph" placeholder="رقم موبايلك" inputmode="numeric"><div style="height:8px"></div><input id="rnt" placeholder="ملاحظة (اختياري)" maxlength="300"><div style="height:8px"></div><button class="btn" id="rq">ابعت الطلب</button></div>`;
-  setTimeout(()=>{const b=$('#rq');if(b)b.onclick=async()=>{b.disabled=true;try{await sync();await rest('hsk_requests',{method:'POST',h:{Prefer:'return=minimal'},body:{user_id:A.id,email:A.email,c,n,phone:$('#rph').value.replace(/\D/g,'').slice(0,20)||null,note:$('#rnt').value.slice(0,300)||null}});toast('✅ الطلب اتبعت');b.textContent='تم الإرسال'}catch(_){toast('تعذّر الإرسال، جرّب تاني');b.disabled=false}}},0)}
- app.appendChild(box)};
+const _pay=view.pay;view.pay=([c,n])=>{_pay([c,n]);n=+n;const slot=$('#reqslot');if(!slot)return;
+ if(!A){slot.innerHTML='<p class="mut" style="margin:8px 0 0">سجّل دخول عشان طلبك يتفعّل على حسابك تلقائي. <a class="btn sm" href="#/account">تسجيل الدخول</a></p>';return}
+ slot.innerHTML=`<p class="mut" style="margin:8px 0 10px">بعد التحويل ابعت الطلب هنا، ولما الأدمن يوافق المستوى بيتفتح لحسابك.</p><input id="rph" placeholder="رقم موبايلك" inputmode="numeric"><div style="height:8px"></div><input id="rnt" placeholder="ملاحظة (اختياري)" maxlength="300"><div style="height:8px"></div><button class="btn" id="rq" type="button">ابعت الطلب</button>`;
+ const b=$('#rq');b.onclick=async()=>{b.disabled=true;try{await sync();await rest('hsk_requests',{method:'POST',h:{Prefer:'return=minimal'},body:{user_id:A.id,email:A.email,c,n,phone:$('#rph').value.replace(/\D/g,'').slice(0,20)||null,note:$('#rnt').value.slice(0,300)||null}});toast('✅ الطلب اتبعت');b.textContent='تم الإرسال'}catch(_){toast('تعذّر الإرسال، جرّب تاني');b.disabled=false}};
+};
 view.admin=async()=>{
  if(!A){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>سجّل دخول بإيميل الأدمن.</p><a class="btn" href="#/account">تسجيل الدخول</a></div>';return}
  app.innerHTML='<h1>لوحة الأدمن</h1><p class="mut">جاري التحميل…</p>';await sync();
@@ -60,17 +60,25 @@ view.admin=async()=>{
   $('#gon').onclick=()=>gr(true);$('#goff').onclick=()=>gr(false)}catch(_){app.innerHTML='<h1>الأدمن</h1><div class="card"><p>تعذّر التحميل. جرّب تاني.</p></div>'}};
 
 // v30: redeem a general unlock code (admin picks discount %, max uses and the levels it covers)
-const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);const box=document.createElement('div');
- box.innerHTML='<h2>عندك كود تفعيل؟</h2><div class="card"><p class="mut">الكود بيفتح المستويات اللي هو مخصص لها على حسابك على طول.</p><input id="gc" placeholder="XXXX-XXXX" dir="ltr" autocapitalize="characters"><div style="height:8px"></div><button class="btn" id="gcb">تفعيل الكود</button><div id="gcm" class="mut" style="margin-top:8px"></div></div>';
- app.appendChild(box);
- setTimeout(()=>{const b=$('#gcb');if(!b)return;b.onclick=async()=>{const m=$('#gcm');const code=$('#gc').value.trim();if(!code)return m.textContent='اكتب الكود';if(!A)return m.textContent='سجّل دخول الأول عشان الكود يتفعّل على حسابك.';
+const _pay2=view.pay;view.pay=([c,n])=>{_pay2([c,n]);n=+n;const slot=$('#codeslot');if(!slot)return;
+ slot.innerHTML=`<h2>عندك كود تفعيل؟</h2><div class="card"><p class="mut">اكتب الكود اللي وصلك على واتساب ويفتح على حسابك على طول.</p><input id="gc" placeholder="XXXX-XXXX" dir="ltr" autocapitalize="characters"><div style="height:8px"></div><button class="btn wide" id="gcb" type="button">تفعيل الكود</button><button class="link" id="phtog" type="button">الكود مربوط برقم موبايل؟</button><div id="phwrap" hidden><input id="ph" placeholder="رقم الموبايل اللي اتفعل عليه الكود" inputmode="numeric"></div><div id="gcm" class="mut" style="margin-top:8px"></div></div>`;
+ $('#phtog').onclick=()=>{const w=$('#phwrap');w.hidden=!w.hidden;$('#phtog').textContent=w.hidden?'الكود مربوط برقم موبايل؟':'إخفاء رقم الموبايل'};
+ $('#gcb').onclick=async()=>{const m=$('#gcm'),b=$('#gcb');const code=$('#gc').value.trim();if(!code)return m.textContent='اكتب الكود';
+  if(!A)return m.textContent='سجّل دخول الأول عشان الكود يتفعّل على حسابك.';
   b.disabled=true;m.textContent='...';
   try{const r=await rest('rpc/hsk_redeem_code',{method:'POST',body:{p_code:code}});const d=r.d||{};
    if(d.ok){const lv=(d.levels||[]).map(x=>x[0]==='all'?'كل المستويات':LN(x[0],+x[1])).join(' ، ');
     await sync();delete D[c];delete FUL[c+n];m.innerHTML='✅ تم فتح: '+esc(lv)+(d.percent?' · خصم '+d.percent+'%':'');toast('اتفعّل');
-    setTimeout(()=>{location.hash='#/level/'+c+'/'+n;route()},900)}
-   else m.textContent=d.error==='used_up'?'الكود خلص عدد استخداماته.':d.error==='slow_down'?'محاولات كتير، جرّب بعد شوية.':d.error==='auth'?'سجّل دخول الأول.':'كود غلط.'}catch(_){m.textContent='تعذّر التفعيل، جرّب تاني'}
-  b.disabled=false}},0)};
+    setTimeout(()=>{location.hash='#/level/'+c+'/'+n;route()},900);b.disabled=false;return}
+   const ph=$('#ph'),phone=ph?ph.value.replace(/\D/g,'').slice(0,20):'';
+   if(phone){const t=await token();const u=await fetch('/api/unlock',{method:'POST',headers:{'content-type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify({c,n,phone,code})});
+    if(u.ok){S.unl[c+n]=1;S.proof=S.proof||{};S.proof[c+n]={phone,code};S.phone=phone;save();delete D[c];delete FUL[c+n];toast('✅ تم الفتح');location.hash='#/level/'+c+'/'+n;b.disabled=false;return}
+    if(u.status===429){m.textContent='محاولات كتير، جرّب بعد شوية';b.disabled=false;return}
+    if(u.status===503){m.textContent='التفعيل مش شغال دلوقتي، كلّمنا على واتساب';b.disabled=false;return}}
+   m.textContent=d.error==='used_up'?'الكود خلص عدد استخداماته.':d.error==='slow_down'?'محاولات كتير، جرّب بعد شوية.':d.error==='auth'?'سجّل دخول الأول.':'كود غلط أو رقم غلط.'
+  }catch(_){m.textContent='تعذّر التفعيل، جرّب تاني'}
+  b.disabled=false};
+};
 
 // re-route once the account view exists: app.js boots before this file defines view.account
 if(!document.querySelector('#li')||!document.querySelector('#li').onclick)route();
