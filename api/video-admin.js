@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ key: KEY, upload: url + '/storage/v1' + String(j.url || j.signedURL || '').replace(/^\/storage\/v1/, '') });
       }
       if (op === 'row') {
-        const row = { c: 'hsk2', n: 1, title: 'الدرس 2 — نسخة v3 (اختبار)', ord: 99, object_key: KEY, bytes: 14357797, mime: 'video/mp4', seconds: 627.799316, published: false };
+        const row = { c: 'hsk2', n: 1, title: 'الدرس 2 — نسخة v3 (اختبار)', ord: 98, object_key: KEY, bytes: 14357797, mime: 'video/mp4', seconds: 627.799316, published: false };
         const r = await fetch(`${url}/rest/v1/hsk_videos`, { method: 'POST', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(row), signal: AbortSignal.timeout(8000) });
         if (!r.ok) return res.status(503).json({ error: 'insert_failed', detail: (await r.text()).slice(0, 200) });
         const ins = await r.json();
