@@ -6,7 +6,7 @@ const LN=(c,n)=>c==='hsk3'&&n==7?'HSK 3.0 · المستوى 7-9':c==='yct'?'YCT 
 const PRICE=100;
 let S=JSON.parse(localStorage.getItem('hsk')||'{}');
 S.learned=S.learned||{};S.srs=S.srs||{};S.pts=S.pts||0;S.unl=S.unl||{};S.hist=S.hist||[];S.days=S.days||{};S.en=S.en||false;S.name=S.name||'';
-const save=()=>localStorage.setItem('hsk',JSON.stringify(S));
+const save=()=>{localStorage.setItem('hsk',JSON.stringify(S));if(window.__pPush)window.__pPush()};
 const D={};
 let BASE=null;const CNT={},FUL={};
 const offline=()=>{app.innerHTML='<div class="card" style="border-color:var(--gold)">📶 محتاج نت<br><span class="mut">أول مرة بس: لازم اتصال عشان أحمل الكلمات على الجهاز. بعد كده بيشتغل من غير نت.</span><br><button class="btn sm" style="margin-top:8px" id="orl">جرّب تاني</button></div>';const b=document.getElementById('orl');if(b)b.onclick=()=>location.reload()};

@@ -13,7 +13,27 @@ async function rest(path,opt={}){const t=await token();if(!t)throw new Error('au
 async function sync(){if(!A||!sbOn())return;try{
  await rest('hsk_profiles?on_conflict=user_id',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:A.id,email:A.email,name:S.name||null,last_seen:new Date().toISOString()}}).catch(()=>{});
  const u=(await rest('hsk_unlocks?select=c,n&user_id=eq.'+A.id)).d||[];let ch=0;u.forEach(x=>{if(!S.unl[x.c+x.n]){S.unl[x.c+x.n]=1;ch++}});if(ch){for(const k in D)delete D[k];save();toast('✅ اتفعّلت '+ch+' مستوى على حسابك')}
- const a=await rest('rpc/hsk_am_admin',{method:'POST',body:{}});ADM=a.d===true}catch(_){}}
+ const a=await rest('rpc/hsk_am_admin',{method:'POST',body:{}});ADM=a.d===true
+ const pr=await pPull();if(pr&&pMerge(pr))save();await pPush()}catch(_){}}
+
+// --- progress lives on the account: points, days, SRS schedule, learned words ---
+let pT=null;
+function pSnap(){return {user_id:A.id,pts:S.pts|0,days:S.days||{},srs:S.srs||{},learned:S.learned||{},lb_pid:S.pid||null,lb_secret:S.psec||null,updated_at:new Date().toISOString()}}
+async function pPull(){try{const r=await rest('hsk_progress?select=pts,days,srs,learned,lb_pid,lb_secret&user_id=eq.'+encodeURIComponent(A.id));return (r.d&&r.d[0])||null}catch(_){return null}}
+function pMerge(row){if(!row)return false;let ch=false;
+ const lr=row.learned||{};for(const k in lr){if(!S.learned[k]){S.learned[k]=1;ch=true}}
+ const sr=row.srs||{};for(const k in sr){const a=S.srs[k],b=sr[k]||{};if(!a){S.srs[k]=b;ch=true}else{const ad=+a.due||0,bd=+b.due||0;if(bd>ad||(bd===ad&&(+b.b||0)>(+a.b||0))){S.srs[k]=b;ch=true}}}
+ const dr=row.days||{};for(const k in dr){const v=+dr[k]||0;if(v>(+S.days[k]||0)){S.days[k]=v;ch=true}}
+ if((+row.pts||0)>(+S.pts||0)){S.pts=+row.pts;ch=true}
+ if(!S.pid&&row.lb_pid){S.pid=row.lb_pid;ch=true}
+ if(!S.psec&&row.lb_secret){S.psec=row.lb_secret;ch=true}
+ return ch}
+async function pPush(){if(!A||!sbOn())return;try{await rest('hsk_progress?on_conflict=user_id',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:pSnap()})}catch(_){}}
+function pQueue(){if(!A||!sbOn())return;clearTimeout(pT);pT=setTimeout(()=>{pT=null;pPush()},5000)}
+window.__pPush=pQueue;window.__acctId=()=>A?A.id:null;
+window.__pFlush=()=>{if(pT){clearTimeout(pT);pT=null;return pPush()}return Promise.resolve()};
+addEventListener('pagehide',()=>{window.__pFlush()});
+
 sbReady().then(ok=>{if(ok&&A)sync().then(()=>{if(/^#\/(account|admin|more)/.test(location.hash))route()})});
 // return from Google / password-recovery link: tokens arrive in the URL fragment
 (async function(){const h=location.hash;if(/^#error=|[#&]error_description=/.test(h)){history.replaceState(null,'','#/account');toast('تعذّر تسجيل الدخول');return}
