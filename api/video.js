@@ -17,6 +17,14 @@ async function entitled(tok, c, n) {
   const a = await fetch(`${url}/rest/v1/rpc/hsk_am_admin`, { method: 'POST', headers: h, body: '{}', signal: AbortSignal.timeout(6000) });
   return a.ok && (await a.json()) === true;
 }
+async function isAdmin(tok) {
+  const { url, anon } = SB();
+  if (!url || !anon || !tok) return false;
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/hsk_am_admin`, { method: 'POST', headers: { apikey: anon, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) });
+    return r.ok && (await r.json()) === true;
+  } catch (e) { return false }
+}
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const u = new URL(req.url, 'http://x');
@@ -30,7 +38,11 @@ module.exports = async (req, res) => {
     const r = await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}&select=id,c,n,object_key,published&limit=1`, { headers: H(svc), signal: AbortSignal.timeout(6000) });
     v = r.ok ? (await r.json())[0] : null;
   } catch (e) { return res.status(503).json({ error: 'unavailable' }) }
-  if (!v || !v.published || !NMAX[v.c]) return res.status(404).json({ error: 'none' });
+  const tok0 = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!v || !NMAX[v.c]) return res.status(404).json({ error: 'none' });
+  // An unpublished row is a preview: invisible to students and to the lesson list, reachable only
+  // by an admin token. Students and anonymous callers get the same 404 as an unknown id.
+  if (!v.published && !await isAdmin(tok0)) return res.status(404).json({ error: 'none' });
   let ok = v.n === 1;
   if (!ok) {
     const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
