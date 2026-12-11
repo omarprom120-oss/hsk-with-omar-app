@@ -12,7 +12,7 @@ async function token(){if(!A)return null;if(Date.now()<A.exp)return A.tok;const 
 async function rest(path,opt={}){const t=await token();if(!t)throw new Error('auth');const r=await fetch(SB.url+'/rest/v1/'+path,{cache:'no-store',method:opt.method||'GET',headers:{...H(t),...(opt.h||{})},body:opt.body?JSON.stringify(opt.body):undefined});if(!r.ok)throw new Error('http '+r.status);const tx=await r.text();return {d:tx?JSON.parse(tx):null,h:r.headers}}
 async function sync(){if(!A||!sbOn())return;try{
  await rest('hsk_profiles?on_conflict=user_id',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:A.id,email:A.email,name:S.name||null,last_seen:new Date().toISOString()}}).catch(()=>{});
- const u=(await rest('hsk_unlocks?select=c,n')).d||[];let ch=0;u.forEach(x=>{if(!S.unl[x.c+x.n]){S.unl[x.c+x.n]=1;ch++}});if(ch){for(const k in D)delete D[k];save();toast('✅ اتفعّلت '+ch+' مستوى على حسابك')}
+ const u=(await rest('hsk_unlocks?select=c,n&user_id=eq.'+A.id)).d||[];let ch=0;u.forEach(x=>{if(!S.unl[x.c+x.n]){S.unl[x.c+x.n]=1;ch++}});if(ch){for(const k in D)delete D[k];save();toast('✅ اتفعّلت '+ch+' مستوى على حسابك')}
  const a=await rest('rpc/hsk_am_admin',{method:'POST',body:{}});ADM=a.d===true}catch(_){}}
 sbReady().then(ok=>{if(ok&&A)sync().then(()=>{if(/^#\/(account|admin|more)/.test(location.hash))route()})});
 // return from Google / password-recovery link: tokens arrive in the URL fragment
