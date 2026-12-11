@@ -1,4 +1,4 @@
-const C='hsk-v320',AC='hsk-audio-v3',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const C='hsk-v320',AC='hsk-audio-v4',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 const AUDIO=/\/audio\/(?:\d+|[0-9a-f]{12})\.mp3$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid'&&x!==AC).map(x=>caches.delete(x)))));self.clients.claim()});
