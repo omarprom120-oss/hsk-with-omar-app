@@ -109,3 +109,4 @@ header .chip{padding:4px 9px;font-size:12px}
 /* v31: the update banner sits above the tab bar; keep it from covering the last rows of a page */
 body:has(#upd){padding-bottom:150px}
 html{scroll-padding-bottom:96px}
+.mic-practice,.type-practice{scroll-margin-bottom:96px}
