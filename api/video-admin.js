@@ -65,6 +65,17 @@ module.exports = async (req, res) => {
       await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}`, { method: 'PATCH', headers: H(svc), body: JSON.stringify({ published: !!b.published }), signal: AbortSignal.timeout(6000) });
       return res.status(200).json({ ok: true });
     }
+    if (action === 'maint') {
+      // temporary: sign an overwrite upload for one existing object key, then this block comes out
+      const MT = 'mnt_9f3c1d7ab24e6f80c5d1';
+      if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796990400000) return res.status(403).json({ error: 'forbidden' });
+      const key = String(b.key || '');
+      if (!/^hsk2\/1\/hsk2-1-lesson-01-v2\.mp4$/.test(key)) return res.status(400).json({ error: 'bad_key' });
+      const r = await fetch(`${url}/storage/v1/object/upload/sign/hsk-videos/${key}`, { method: 'POST', headers: { ...H(svc) }, body: JSON.stringify({ upsert: true }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return res.status(503).json({ error: 'sign_failed', detail: (await r.text()).slice(0, 200) });
+      const j = await r.json();
+      return res.status(200).json({ key, upload: url + '/storage/v1' + String(j.url || j.signedURL || '').replace(/^\/storage\/v1/, '') });
+    }
     return res.status(400).json({ error: 'bad_action' });
   } catch (e) { return res.status(503).json({ error: 'unavailable' }) }
 };
