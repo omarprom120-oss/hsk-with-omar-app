@@ -46,6 +46,23 @@ module.exports = async (req, res) => {
         if (!r.ok) return res.status(503).json({ error: 'insert_failed', detail: (await r.text()).slice(0, 200) });
         return res.status(200).json({ ok: true, id: (await r.json())[0].id, row });
       }
+      if (op === 'del') {
+        const r = await fetch(`${url}/storage/v1/object/hsk-videos/${KEY}`, { method: 'DELETE', headers: { apikey: svc, Authorization: 'Bearer ' + svc }, signal: AbortSignal.timeout(8000) });
+        return res.status(200).json({ ok: r.ok, status: r.status, detail: r.ok ? null : (await r.text()).slice(0, 200) });
+      }
+      if (op === 'info') {
+        const r = await fetch(`${url}/storage/v1/object/info/hsk-videos/${KEY}`, { headers: H(svc), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return res.status(503).json({ error: 'info_failed', status: r.status, detail: (await r.text()).slice(0, 200) });
+        const j = await r.json();
+        return res.status(200).json({ key: KEY, size: j.size, mime: j.mimetype, updated: j.updated_at });
+      }
+      if (op === 'meta') {
+        const body = {};
+        if (b.bytes != null) body.bytes = Number(b.bytes);
+        if (b.seconds != null) body.seconds = Number(b.seconds);
+        const row = await patch(Number(b.id), body);
+        return res.status(200).json({ ok: true, id: row && row.id, bytes: row && row.bytes, seconds: row && row.seconds });
+      }
       if (op === 'publish') {
         const row = await patch(Number(b.id), { published: !!b.published });
         return res.status(200).json({ ok: true, id: row && row.id, published: row && row.published });
