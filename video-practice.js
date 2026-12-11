@@ -19,7 +19,10 @@ function bindVideoPractice(video, opts) {
   tpanel.className = 'card type-practice';
   tpanel.dir = 'rtl'; tpanel.hidden = true;
   tpanel.innerHTML = `<h2>اكتبها: <b lang="zh">你好</b> <bdi>nǐ hǎo</bdi></h2>
-    <p class="mut">اكتب الكلمة على الكيبورد وبعدين دوس إنتر.</p>
+    <p class="mut">ارسم الحرف بإصبعك أو الماوس في المربع، خطوة خطوة. لو الخط في مكانه الغلط هنقولك.</p>
+    <div class="hw-row" data-hw style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0"></div>
+    <p class="mut" data-hwstatus role="status" aria-live="polite">جاهز للرسم.</p>
+    <p class="mut">أو اكتبها على الكيبورد.</p>
     <input class="type-in" dir="ltr" lang="zh" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" aria-label="اكتب الكلمة بالصيني">
     <p class="mut" data-tstatus role="status" aria-live="polite">مستني كتابتك.</p>
     <div class="mic-controls"><button class="btn sm g" data-t="submit">إنتر</button><button class="btn sm g" data-t="continue" disabled>كمّل الدرس</button><button class="btn sm g" data-t="skip">تخطّي</button></div>`;
@@ -130,6 +133,32 @@ function bindVideoPractice(video, opts) {
   btn('skip').onclick = () => { status('اتخطّى.'); resume(); };
 
   const t$ = s => tpanel.querySelector(s), tbtn = k => tpanel.querySelector('[data-t=' + k + ']');
+  let hwStarted = false;
+  function startDrawing() {
+    if (hwStarted || dead) return; hwStarted = true;
+    const row = t$('[data-hw]'), hs = t$('[data-hwstatus]');
+    if (!row) return;
+    const words = [...String(cfg.word || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch));
+    if (!words.length) { row.hidden = true; return; }
+    const ready = typeof hw === 'function' ? hw() : Promise.resolve();
+    ready.then(() => {
+      if (dead || !window.HanziWriter) { hs.textContent = 'الرسم مش متاح دلوقتي، اكتبها على الكيبورد.'; row.hidden = true; return; }
+      let doneCount = 0;
+      words.forEach((ch, idx) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;border-radius:12px;touch-action:none';
+        row.appendChild(box);
+        const w = HanziWriter.create(box, ch, { width: 160, height: 160, padding: 10, strokeColor: '#222', outlineColor: '#ddd', drawingColor: '#1a7f37', showCharacter: false, showOutline: true, strokeAnimationSpeed: 1.2, delayBetweenStrokes: 150 });
+        w.quiz({
+          showHintAfterMisses: 2,
+          onMistake: d => { hs.textContent = 'الخط رقم ' + (d.strokeNum + 1) + ' في حرف ' + ch + ' مش في مكانه أو اتجاهه. شوف التلميح وجرّب تاني.'; },
+          onCorrectStroke: d => { hs.textContent = 'صح، الخط ' + (d.strokeNum + 1) + ' من ' + ch + (d.strokesRemaining ? '، فاضل ' + d.strokesRemaining : '') + '.'; },
+          onComplete: () => { doneCount++; if (doneCount === words.length) { tbtn('continue').disabled = false; hs.textContent = '✅ رسمت ' + cfg.word + ' صح. كمّل الدرس.'; } }
+        });
+      });
+    }).catch(() => { hs.textContent = 'الرسم مش متاح دلوقتي، اكتبها على الكيبورد.'; });
+  }
+
   const tin = t$('.type-in'), tstatus = t$('[data-tstatus]');
   function submitType() {
     const val = tin.value.replace(/\s+/g, '');
@@ -159,7 +188,7 @@ function bindVideoPractice(video, opts) {
   function maybeStop() {
     if (state === 'armed' && !typeDone && !armBlocked && Number.isFinite(video.duration) && Math.abs(video.duration - cfg.duration) <= 1 && video.currentTime >= cfg.typeCue) {
       state = 'typing'; video.pause(); video.currentTime = cfg.typeCue; video.controls = false;
-      tpanel.hidden = false; tin.value = ''; tin.focus({ preventScroll: true }); tpanel.scrollIntoView({ block: 'nearest' });
+      tpanel.hidden = false; startDrawing(); tin.value = ''; tpanel.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (state !== 'armed' || micDone || armBlocked) return;
