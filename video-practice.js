@@ -9,6 +9,8 @@ function bindVideoPractice(video, opts) {
   panel.className = 'card mic-practice';
   panel.dir = 'rtl'; panel.hidden = true;
   const HW = cfg.word || '你好', HWPY = cfg.pinyin || (cfg.word ? '' : 'nǐ hǎo');
+  // the writing stop teaches its own character, which is not always the mic word
+  const TW = cfg.typeWord || HW, TWPY = cfg.typePinyin || (cfg.typeWord ? '' : HWPY);
   panel.innerHTML = `<h2>دورك: <b lang="zh">${HW}</b> <bdi>${HWPY}</bdi></h2>
     <p class="mut">اسمع الموديل، وبعدين دوس على الزرار واتكلم. المنحنى الأخضر هو الموديل، والأصفر صوتك.</p>
     <div class="mic-controls"><button class="btn sm g" data-a="model">اسمع الموديل</button><button class="btn sm" data-a="record">سجّل صوتك</button><button class="btn sm g" data-a="continue" disabled>كمّل الدرس</button><button class="btn sm g" data-a="skip">تخطّي</button></div>
@@ -19,7 +21,7 @@ function bindVideoPractice(video, opts) {
   const tpanel = document.createElement('section');
   tpanel.className = 'card type-practice';
   tpanel.dir = 'rtl'; tpanel.hidden = true;
-  tpanel.innerHTML = `<h2>اكتبها: <b lang="zh">${HW}</b> <bdi>${HWPY}</bdi></h2>
+  tpanel.innerHTML = `<h2>اكتبها: <b lang="zh">${TW}</b> <bdi>${TWPY}</bdi></h2>
     <p class="mut">ارسم الحرف بإصبعك أو الماوس في المربع، خطوة خطوة. لو الخط في مكانه الغلط هنقولك.</p>
     <div class="hw-row" data-hw style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0"></div>
     <p class="mut" data-hwstatus role="status" aria-live="polite">جاهز للرسم.</p>
@@ -41,9 +43,10 @@ function bindVideoPractice(video, opts) {
       Object.assign(cfg, c, { configUrl: cfg.configUrl });
       try {
         const w = cfg.word || '你好', py = cfg.pinyin || (cfg.word ? '' : 'nǐ hǎo');
+        const tw = cfg.typeWord || w, tpy = cfg.typePinyin || (cfg.typeWord ? '' : py);
         const h1 = panel.querySelector('h2'), h2 = tpanel.querySelector('h2');
         if (h1) h1.innerHTML = 'دورك: <b lang="zh">' + w + '</b> <bdi>' + py + '</bdi>';
-        if (h2) h2.innerHTML = 'اكتبها: <b lang="zh">' + w + '</b> <bdi>' + py + '</bdi>';
+        if (h2) h2.innerHTML = 'اكتبها: <b lang="zh">' + tw + '</b> <bdi>' + tpy + '</bdi>';
       } catch (_) {}
       if (c.model) model.src = c.model;
       checkDuration();
@@ -157,7 +160,7 @@ function bindVideoPractice(video, opts) {
     if (hwStarted || dead) return; hwStarted = true;
     const row = t$('[data-hw]'), hs = t$('[data-hwstatus]');
     if (!row) return;
-    const words = [...String(cfg.word || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch));
+    const words = [...String(cfg.typeWord || cfg.word || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch));
     if (!words.length) { row.hidden = true; return; }
     const ready = typeof hw === 'function' ? hw() : Promise.resolve();
     ready.then(() => {
@@ -182,7 +185,7 @@ function bindVideoPractice(video, opts) {
   function submitType() {
     const val = tin.value.replace(/\s+/g, '');
     if (!val) { tstatus.textContent = 'لسه مكتبتش حاجة.'; return; }
-    if (val === cfg.word) { tbtn('continue').disabled = false; tstatus.textContent = 'مظبوط. كمّل الدرس.'; }
+    if (val === (cfg.typeWord || cfg.word)) { tbtn('continue').disabled = false; tstatus.textContent = 'مظبوط. كمّل الدرس.'; }
     else { tbtn('continue').disabled = true; tstatus.textContent = 'دي مش الكلمة اللي في الدرس. اكتب ' + cfg.word + ' زي ما هي في الكارت.'; }
   }
   tbtn('submit').onclick = submitType;
