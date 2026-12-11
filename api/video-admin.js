@@ -23,15 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    const MT = 'mnt_7c21a9be4d05f6831a2e';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796994000000) return res.status(403).json({ error: 'forbidden' });
-    const id = Number(b.id);
-    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'bad_input' });
-    const r = await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}`, { method: 'PATCH', headers: H(svc), body: JSON.stringify({ published: !!b.published }), signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return res.status(503).json({ error: 'patch_failed', detail: (await r.text()).slice(0, 160) });
-    return res.status(200).json({ ok: true, id, published: !!b.published });
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
