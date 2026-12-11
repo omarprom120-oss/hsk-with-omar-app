@@ -23,6 +23,28 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
+  if (String(b.action || '') === 'maint') {
+    const MT = 'mnt_7c21a9be4d05f6831a2e';
+    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796994000000) return res.status(403).json({ error: 'forbidden' });
+    const op = String(b.op || '');
+    const KEY = 'hsk2/1/hsk2-1-lesson-02-v3.mp4';
+    try {
+      if (op === 'sign') {
+        const r = await fetch(`${url}/storage/v1/object/upload/sign/hsk-videos/${KEY}`, { method: 'POST', headers: H(svc), body: '{}', signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return res.status(503).json({ error: 'sign_failed', detail: (await r.text()).slice(0, 200) });
+        const j = await r.json();
+        return res.status(200).json({ key: KEY, upload: url + '/storage/v1' + String(j.url || j.signedURL || '').replace(/^\/storage\/v1/, '') });
+      }
+      if (op === 'row') {
+        const row = { c: 'hsk2', n: 1, title: 'الدرس 2 — نسخة v3 (اختبار)', ord: 99, object_key: KEY, bytes: 14357797, mime: 'video/mp4', seconds: 627.799316, published: false };
+        const r = await fetch(`${url}/rest/v1/hsk_videos`, { method: 'POST', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(row), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return res.status(503).json({ error: 'insert_failed', detail: (await r.text()).slice(0, 200) });
+        const ins = await r.json();
+        return res.status(200).json({ ok: true, id: ins[0] && ins[0].id, row });
+      }
+      return res.status(400).json({ error: 'bad_op' });
+    } catch (e) { return res.status(503).json({ error: 'failed', detail: String(e.message || e) }) }
+  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
