@@ -34,8 +34,10 @@ module.exports = async (req, res) => {
     };
     try {
       if (op === 'swap') {
+        // object_key is unique, so the preview row must release it before id 3 can take it
+        const freed = await patch(28, { object_key: 'hsk2/1/_retired-v3-preview.mp4', published: false });
         const row = await patch(3, { object_key: 'hsk2/1/hsk2-1-lesson-01-v3.mp4', bytes: 16311606, seconds: 674.078625, published: true });
-        return res.status(200).json({ ok: true, row });
+        return res.status(200).json({ ok: true, freed: freed && freed.object_key, row });
       }
       if (op === 'unpublish') {
         const row = await patch(28, { published: false });
