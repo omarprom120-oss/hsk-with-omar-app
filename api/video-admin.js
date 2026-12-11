@@ -23,23 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    const MT = 'mnt_7c21a9be4d05f6831a2e';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796994000000) return res.status(403).json({ error: 'forbidden' });
-    const patch = async (id, body) => {
-      const r = await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}`, { method: 'PATCH', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error((await r.text()).slice(0, 160));
-      return (await r.json())[0];
-    };
-    try {
-      if (String(b.op || '') === 'promote') {
-        const old = await patch(4, { ord: 97, published: false });
-        const row = await patch(31, { ord: 2, published: true, title: 'الدرس 2 — التعريف بالنفس' });
-        return res.status(200).json({ ok: true, old: { id: old && old.id, ord: old && old.ord, published: old && old.published }, row: { id: row && row.id, ord: row && row.ord, published: row && row.published, title: row && row.title } });
-      }
-      return res.status(400).json({ error: 'bad_op' });
-    } catch (e) { return res.status(503).json({ error: 'failed', detail: String(e.message || e) }) }
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
