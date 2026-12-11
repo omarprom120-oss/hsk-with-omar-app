@@ -188,7 +188,11 @@ function bindVideoPractice(video, opts) {
   function maybeStop() {
     if (state === 'armed' && !typeDone && !armBlocked && Number.isFinite(video.duration) && Math.abs(video.duration - cfg.duration) <= 1 && video.currentTime >= cfg.typeCue) {
       state = 'typing'; video.pause(); video.currentTime = cfg.typeCue; video.controls = false;
-      tpanel.hidden = false; startDrawing(); tin.value = ''; tpanel.scrollIntoView({ block: 'nearest' });
+      tpanel.hidden = false; startDrawing(); tin.value = '';
+      // The panel is taller than a phone viewport, so scrolling the panel into view is not the same as
+      // bringing the input into view. Scroll the input itself, and again once the drawing boxes render.
+      const toInput = () => { try { tin.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { tin.scrollIntoView(); } };
+      requestAnimationFrame(toInput); setTimeout(toInput, 450);
       return;
     }
     if (state !== 'armed' || micDone || armBlocked) return;
