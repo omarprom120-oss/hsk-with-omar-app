@@ -23,18 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    const MT = 'mnt_7c21a9be4d05f6831a2e';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1797013200000) return res.status(403).json({ error: 'forbidden' });
-    try {
-      const r = await fetch(`${url}/rest/v1/hsk_push?select=last_seen&order=last_seen.desc&limit=50`, { headers: H(svc), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return res.status(503).json({ error: 'db', detail: (await r.text()).slice(0, 200) });
-      const j = await r.json();
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-      const seenToday = j.filter((x) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(x.last_seen)) === today).length;
-      return res.status(200).json({ subs: j.length, newest: j.length ? j[0].last_seen : null, oldest: j.length ? j[j.length - 1].last_seen : null, seenToday });
-    } catch (e) { return res.status(503).json({ error: 'failed', detail: String(e.message || e) }) }
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
