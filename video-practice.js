@@ -175,7 +175,7 @@ function bindVideoPractice(video, opts) {
           showHintAfterMisses: 1,
           onMistake: d => { hs.textContent = 'الخط رقم ' + (d.strokeNum + 1) + ' في حرف ' + ch + ' مش في مكانه أو اتجاهه. شوف التلميح وجرّب تاني.'; },
           onCorrectStroke: d => { hs.textContent = 'صح، الخط ' + (d.strokeNum + 1) + ' من ' + ch + (d.strokesRemaining ? '، فاضل ' + d.strokesRemaining : '') + '.'; },
-          onComplete: () => { doneCount++; if (doneCount === words.length) { tbtn('continue').disabled = false; hs.textContent = '✅ رسمت ' + cfg.word + ' صح. كمّل الدرس.'; } }
+          onComplete: () => { doneCount++; if (doneCount === words.length) { tbtn('continue').disabled = false; hs.textContent = '✅ رسمت ' + (cfg.typeWord || cfg.word) + ' صح. كمّل الدرس.'; } }
         });
       });
     }).catch(() => { hs.textContent = 'الرسم مش متاح دلوقتي، اكتبها على الكيبورد.'; });
