@@ -23,29 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    const MT = 'mnt_7c21a9be4d05f6831a2e';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796994000000) return res.status(403).json({ error: 'forbidden' });
-    const op = String(b.op || '');
-    const patch = async (id, body) => {
-      const r = await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}`, { method: 'PATCH', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error((await r.text()).slice(0, 160));
-      return (await r.json())[0];
-    };
-    try {
-      if (op === 'swap') {
-        // object_key is unique, so the preview row must release it before id 3 can take it
-        const freed = await patch(28, { object_key: 'hsk2/1/_retired-v3-preview.mp4', published: false });
-        const row = await patch(3, { object_key: 'hsk2/1/hsk2-1-lesson-01-v3.mp4', bytes: 16311606, seconds: 674.078625, published: true });
-        return res.status(200).json({ ok: true, freed: freed && freed.object_key, row });
-      }
-      if (op === 'unpublish') {
-        const row = await patch(28, { published: false });
-        return res.status(200).json({ ok: true, row });
-      }
-      return res.status(400).json({ error: 'bad_op' });
-    } catch (e) { return res.status(503).json({ error: 'patch_failed', detail: String(e.message || e) }) }
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
