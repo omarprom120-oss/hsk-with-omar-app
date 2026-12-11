@@ -23,64 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    const MT = 'mnt_7c21a9be4d05f6831a2e';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1797009600000) return res.status(403).json({ error: 'forbidden' });
-    const op = String(b.op || '');
-    const KEY = 'hsk2/1/hsk2-1-lesson-04-v3.mp4';
-    const patch = async (id, body) => {
-      const r = await fetch(`${url}/rest/v1/hsk_videos?id=eq.${id}`, { method: 'PATCH', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error((await r.text()).slice(0, 160));
-      return (await r.json())[0];
-    };
-    try {
-      if (op === 'sign') {
-        const r = await fetch(`${url}/storage/v1/object/upload/sign/hsk-videos/${KEY}`, { method: 'POST', headers: H(svc), body: '{}', signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return res.status(503).json({ error: 'sign_failed', detail: (await r.text()).slice(0, 200) });
-        const j = await r.json();
-        return res.status(200).json({ key: KEY, upload: url + '/storage/v1' + String(j.url || j.signedURL || '').replace(/^\/storage\/v1/, '') });
-      }
-      if (op === 'row') {
-        const row = { c: 'hsk2', n: 1, title: 'الدرس 4 — نسخة v3 (اختبار)', ord: 95, object_key: KEY, bytes: 13689218, mime: 'video/mp4', seconds: 584.233317, published: false };
-        const r = await fetch(`${url}/rest/v1/hsk_videos`, { method: 'POST', headers: { ...H(svc), Prefer: 'return=representation' }, body: JSON.stringify(row), signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return res.status(503).json({ error: 'insert_failed', detail: (await r.text()).slice(0, 200) });
-        return res.status(200).json({ ok: true, id: (await r.json())[0].id, row });
-      }
-      if (op === 'del') {
-        const r = await fetch(`${url}/storage/v1/object/hsk-videos/${KEY}`, { method: 'DELETE', headers: { apikey: svc, Authorization: 'Bearer ' + svc }, signal: AbortSignal.timeout(8000) });
-        return res.status(200).json({ ok: r.ok, status: r.status, detail: r.ok ? null : (await r.text()).slice(0, 200) });
-      }
-      if (op === 'info') {
-        const r = await fetch(`${url}/storage/v1/object/info/hsk-videos/${KEY}`, { headers: H(svc), signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return res.status(503).json({ error: 'info_failed', status: r.status, detail: (await r.text()).slice(0, 200) });
-        const j = await r.json();
-        return res.status(200).json({ key: KEY, size: j.size, mime: j.mimetype, updated: j.updated_at });
-      }
-      if (op === 'meta') {
-        const body = {};
-        if (b.bytes != null) body.bytes = Number(b.bytes);
-        if (b.seconds != null) body.seconds = Number(b.seconds);
-        const row = await patch(Number(b.id), body);
-        return res.status(200).json({ ok: true, id: row && row.id, bytes: row && row.bytes, seconds: row && row.seconds });
-      }
-      if (op === 'publish') {
-        const row = await patch(Number(b.id), { published: !!b.published });
-        return res.status(200).json({ ok: true, id: row && row.id, published: row && row.published });
-      }
-      if (op === 'rows') {
-        const r = await fetch(`${url}/rest/v1/hsk_videos?c=eq.hsk2&n=eq.1&select=id,ord,published,object_key,seconds,title&order=ord.asc`, { headers: H(svc), signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return res.status(503).json({ error: 'rows_failed', detail: (await r.text()).slice(0, 200) });
-        const j = await r.json();
-        return res.status(200).json({ count: j.length, rows: j.map((x) => ({ id: x.id, ord: x.ord, published: x.published, seconds: x.seconds, title: x.title, key: String(x.object_key || '').slice(-32) })) });
-      }
-      if (op === 'promote') {
-        const oldRow = await patch(Number(b.oldId), { ord: Number(b.oldOrd), published: false });
-        const newRow = await patch(Number(b.id), { ord: Number(b.ord), published: true, ...(b.title ? { title: String(b.title) } : {}) });
-        return res.status(200).json({ ok: true, old: oldRow && { id: oldRow.id, ord: oldRow.ord, published: oldRow.published }, row: newRow && { id: newRow.id, ord: newRow.ord, published: newRow.published, title: newRow.title } });
-      }
-      return res.status(400).json({ error: 'bad_op' });
-    } catch (e) { return res.status(503).json({ error: 'failed', detail: String(e.message || e) }) }
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
