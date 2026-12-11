@@ -76,6 +76,17 @@ function bindVideoPractice(video, opts) {
   }
 
   function stopRec() {
+    try { stopRecBody() } catch (e) {
+      console.error('[practice] stopRec failed:', e && e.message);
+      state = 'stop'; attempts++;
+      try { if (proc) { proc.onaudioprocess = null; proc.disconnect() } } catch (_) {}
+      try { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } } catch (_) {}
+      try { btn('record').disabled = false } catch (_) {}
+      if (attempts >= 2) { try { btn('continue').disabled = false } catch (_) {} }
+      try { status('حصلت مشكلة في التسجيل. جرّب تاني' + (attempts >= 2 ? '، أو كمّل الدرس.' : '.')) } catch (_) {}
+    }
+  }
+  function stopRecBody() {
     if (state !== 'recording') return;
     clearTimeout(timer); state = 'stop';
     if (proc) { try { proc.onaudioprocess = null; proc.disconnect(); } catch (_) {} proc = null; }
@@ -95,6 +106,7 @@ function bindVideoPractice(video, opts) {
     if (voiced.length < rate * 0.15) { attempts++; attempt(); if (attempts >= 2) btn('continue').disabled = false; status('مسمعتش صوت. جرّب تاني' + (attempts >= 2 ? '، أو كمّل الدرس.' : '.')); return; }
     if (!refShape) { status('الموديل لسه بيتحمّل. جرّب تاني بعد لحظة.'); return; }
     const c = HSK.contour(voiced, rate, 12, {});
+    if (!c) { attempts++; attempt(); if (attempts >= 2) btn('continue').disabled = false; status('مسمعتش نغمة واضحة. جرّب تاني' + (attempts >= 2 ? '، أو كمّل الدرس.' : '.')); return; }
     const res = HSK.compare(c.shape, refShape, {});
     const fb = HSK.feedback(cfg.word, res);
     cmp = { user: res.user, ref: res.ref }; attempts++; attempt(); draw();
