@@ -92,7 +92,7 @@ function bindVideoPractice(video, opts) {
     const th = pk * 0.06; let a = 0, b = frms.length - 1;
     while (a < b && frms[a] < th) a++; while (b > a && frms[b] < th) b--;
     const voiced = pcm.slice(a * fr, Math.min(pcm.length, (b + 1) * fr));
-    if (voiced.length < rate * 0.15) { attempts++; attempt(); status('مسمعتش صوت. جرّب تاني.'); return; }
+    if (voiced.length < rate * 0.15) { attempts++; attempt(); if (attempts >= 2) btn('continue').disabled = false; status('مسمعتش صوت. جرّب تاني' + (attempts >= 2 ? '، أو كمّل الدرس.' : '.')); return; }
     if (!refShape) { status('الموديل لسه بيتحمّل. جرّب تاني بعد لحظة.'); return; }
     const c = HSK.contour(voiced, rate, 12, {});
     const res = HSK.compare(c.shape, refShape, {});
@@ -100,7 +100,7 @@ function bindVideoPractice(video, opts) {
     cmp = { user: res.user, ref: res.ref }; attempts++; attempt(); draw();
     status(fb.text);
     if (res.verdict === 'good') { btn('continue').disabled = false; status('مظبوط، منحناك زي الموديل. كمّل الدرس.'); }
-    else { setTimeout(() => { if (!dead && state === 'stop') { model.currentTime = 0; model.play().catch(() => {}); } }, 400); }
+    else { if (attempts >= 2) { btn('continue').disabled = false; status(fb.text + ' تقدر تجرّب تاني، أو تكمّل الدرس.'); } setTimeout(() => { if (!dead && state === 'stop') { model.currentTime = 0; model.play().catch(() => {}); } }, 400); }
   }
 
   async function startRec() {
@@ -118,7 +118,7 @@ function bindVideoPractice(video, opts) {
       state = 'recording'; btn('record').disabled = true; status('بسمعك…');
       timer = setTimeout(stopRec, 2600);
     } catch (_) {
-      state = 'stop'; status('الميكروفون مش متاح. اسمح باستخدامه أو اتخطّى.');
+      state = 'stop'; btn('continue').disabled = false; status('الميكروفون مش متاح. اسمح باستخدامه، أو اكتبها، أو كمّل الدرس.');
     }
   }
 
