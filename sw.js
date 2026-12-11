@@ -1,6 +1,6 @@
-const C='hsk-v321',AC='hsk-audio-v6',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const C='hsk-v322',AC='hsk-audio-v6',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 const AUDIO=/\/audio\/(?:\d+|[0-9a-f]{12})\.mp3$/;
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await Promise.all(A.map(async u=>{try{const r=await fetch(new Request(u,{cache:'reload'}));if(r.ok)await c.put(u,r)}catch(_){}}))}));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid'&&x!==AC).map(x=>caches.delete(x)))));self.clients.claim()});
 // word audio: a separate, bounded cache. Only lessons the student actually opened go in, and the
 // oldest lesson is evicted once the cache passes 20 MB. Name: hsk-audio-v2
