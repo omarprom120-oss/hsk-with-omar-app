@@ -19,12 +19,12 @@ sbReady().then(ok=>{if(ok&&A)sync().then(()=>{if(/^#\/(account|admin|more)/.test
 (async function(){const h=location.hash;if(/^#error=|[#&]error_description=/.test(h)){history.replaceState(null,'','#/account');toast('تعذّر تسجيل الدخول');return}
  if(!/^#(.*&)?access_token=/.test(h))return;const q=new URLSearchParams(h.slice(1));const t=q.get('access_token');history.replaceState(null,'','#/');if(!t||!await sbReady())return;
  try{const r=await fetch(SB.url+'/auth/v1/user',{headers:H(t)});if(!r.ok)throw 0;const u=await r.json();A={tok:t,ref:q.get('refresh_token'),exp:Date.now()+((+q.get('expires_in')||3600)-60)*1000,id:u.id,email:u.email};aSave();
-  if(q.get('type')=='recovery'){location.hash='#/newpw';route();return}await sync();toast('أهلاً بيك');route()}catch(_){toast('تعذّر تسجيل الدخول')}})();
+  if(q.get('type')=='recovery'){await sync();location.hash='#/newpw';route();return}await sync();toast('أهلاً بيك');route()}catch(_){toast('تعذّر تسجيل الدخول')}})();
 const em=s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 view.account=()=>{
  if(A){app.innerHTML=`<h1>حسابي</h1><div class="card"><div class="mut">مسجّل دخول بـ</div><b dir="ltr">${esc(A.email)}</b><p class="mut">المستويات اللي بتتفعّل لحسابك بتظهر على أي جهاز تدخل منه.</p><button class="btn" id="sy">تحديث مستوياتي</button> <button class="btn g" id="lo">تسجيل خروج</button></div>${ADM?'<a class="card" href="#/admin"><div class="big">🛠️</div>لوحة الأدمن</a>':''}`;
   $('#sy').onclick=async()=>{await sync();toast('تم التحديث');route()};$('#lo').onclick=async()=>{A=null;ADM=false;aSave();for(const k of Object.keys(S.unl))if(!(S.proof&&S.proof[k]))delete S.unl[k];save();for(const k in D)delete D[k];for(const k in FUL)delete FUL[k];try{await caches.delete(PK)}catch(_){}toast('تم الخروج');route()};return}
- if(!document.getElementById('gate')){if(GATE0)app.innerHTML=GATE0;else{location.replace(location.pathname+location.search);return}}
+ if(!document.getElementById('gate')){document.documentElement.classList.remove('auth');if(GATE0)app.innerHTML=GATE0;else{location.replace(location.pathname+location.search);return}}
  const msg=t=>$('#am').textContent=t;
  const go=async mode=>{const e=$('#em').value.trim().toLowerCase(),p=$('#pw').value;if(!em(e))return msg('اكتب إيميل صحيح');if(p.length<8)return msg('كلمة السر لازم 8 حروف على الأقل');if(!await sbReady())return msg('مفيش اتصال بالخدمة');
   msg('...');try{if(mode=='su'){const r=await gotrue('signup',{email:e,password:p});if(!r.ok)return msg(r.status==429?'محاولات كتير، جرّب بعد شوية':'تعذّر إنشاء الحساب: '+((r.d&&(r.d.msg||r.d.error_description))||r.status));
