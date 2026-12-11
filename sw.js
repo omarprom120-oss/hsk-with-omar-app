@@ -1,10 +1,10 @@
-const C='hsk-v319',AC='hsk-audio-v2',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
-const AUDIO=/\/audio\/\d+\.mp3$/;
+const C='hsk-v320',AC='hsk-audio-v3',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const AUDIO=/\/audio\/(?:\d+|[0-9a-f]{12})\.mp3$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid'&&x!==AC).map(x=>caches.delete(x)))));self.clients.claim()});
 // word audio: a separate, bounded cache. Only lessons the student actually opened go in, and the
 // oldest lesson is evicted once the cache passes 20 MB. Name: hsk-audio-v2
-function akey(id){return new URL('/audio/'+id+'.mp3',self.location.origin).href}
+function akey(f){return new URL('/audio/'+f,self.location.origin).href}
 async function meta(c){const r=await c.match('/__audio-meta');try{return r?await r.json():{order:[],size:{}}}catch(_){return{order:[],size:{}}}}
 async function saveMeta(c,m){await c.put('/__audio-meta',new Response(JSON.stringify(m),{headers:{'content-type':'application/json'}}))}
 async function cacheLesson(ids){
