@@ -4,7 +4,7 @@
 // native model with the same engine the offline check uses, and only lets the lesson
 // continue on a match. A miss says which part drifted and which way, and replays the model.
 function bindVideoPractice(video, opts) {
-  const cfg = Object.assign({ cue: 238.49, typeCue: 318.38, duration: 880.44, word: '你好', model: '/practice-nihao.wav' }, opts || {});
+  const cfg = Object.assign({ cue: 238.49, typeCue: 318.38, duration: 880.44, word: '你好', model: '/practice-nihao.wav', configUrl: null }, opts || {});
   const panel = document.createElement('section');
   panel.className = 'card mic-practice';
   panel.dir = 'rtl'; panel.hidden = true;
@@ -27,7 +27,21 @@ function bindVideoPractice(video, opts) {
   video.parentElement.after(tpanel);
   const $ = s => panel.querySelector(s), btn = k => $('[data-a=' + k + ']');
   const model = $('audio'), cv = $('canvas'), ctx = cv.getContext('2d');
+  let armBlocked = false;
   let state = 'armed', micDone = false, typeDone = false, dead = false, gen = 0, stream, proc, ac, chunks = [], timer, refShape = null, cmp = null, attempts = 0;
+  if (cfg.configUrl) {
+    fetch(cfg.configUrl).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (c) {
+      Object.assign(cfg, c, { configUrl: cfg.configUrl });
+      if (c.model) model.src = c.model;
+      checkDuration();
+    }).catch(function (e) {
+      armBlocked = true; panel.hidden = true; tpanel.hidden = true;
+      console.error('[practice] config ' + cfg.configUrl + ' could not be loaded (' + e.message + '), so this lesson shows no practice stops.');
+    });
+  }
   const status = t => { $('[data-status]').textContent = t; };
   const attempt = () => { $('[data-attempt]').textContent = attempts ? 'محاولة ' + attempts : ''; };
 
@@ -128,13 +142,27 @@ function bindVideoPractice(video, opts) {
   tbtn('continue').onclick = () => { state = 'armed'; typeDone = true; tpanel.hidden = true; video.controls = true; video.play().catch(() => {}); };
   tbtn('skip').onclick = () => { tstatus.textContent = 'اتخطّى.'; tbtn('continue').onclick(); };
 
+  // The player only arms when the video is the file the config was generated from. A mismatch
+  // used to fail silently, which left a lesson playing with stops that could never fire.
+  function checkDuration() {
+    if (armBlocked) return false;
+    if (!Number.isFinite(video.duration)) return false;
+    if (Math.abs(video.duration - cfg.duration) <= 1) return true;
+    armBlocked = true;
+    console.error('[practice] duration mismatch: config says ' + cfg.duration + 's, video is ' + video.duration + 's, so the stops will not arm. Regenerate the config from the rendered file (make_practice_config.py).');
+    panel.hidden = true; tpanel.hidden = true;
+    return false;
+  }
+  video.addEventListener('loadedmetadata', checkDuration);
+  video.addEventListener('durationchange', checkDuration);
+
   function maybeStop() {
-    if (state === 'armed' && !typeDone && Number.isFinite(video.duration) && Math.abs(video.duration - cfg.duration) <= 1 && video.currentTime >= cfg.typeCue) {
+    if (state === 'armed' && !typeDone && !armBlocked && Number.isFinite(video.duration) && Math.abs(video.duration - cfg.duration) <= 1 && video.currentTime >= cfg.typeCue) {
       state = 'typing'; video.pause(); video.currentTime = cfg.typeCue; video.controls = false;
       tpanel.hidden = false; tin.value = ''; tin.focus({ preventScroll: true }); tpanel.scrollIntoView({ block: 'nearest' });
       return;
     }
-    if (state !== 'armed' || micDone) return;
+    if (state !== 'armed' || micDone || armBlocked) return;
     if (!Number.isFinite(video.duration) || Math.abs(video.duration - cfg.duration) > 1) return;
     if (video.currentTime < cfg.cue) return;
     state = 'stop'; video.pause(); video.currentTime = cfg.cue; video.controls = false;

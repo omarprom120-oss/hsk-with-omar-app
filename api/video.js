@@ -40,7 +40,15 @@ module.exports = async (req, res) => {
   try {
     const full = await store.playUrlFor(v.object_key, 3600);
     if (!full) return res.status(503).json({ error: 'unavailable' });
-    if (u.searchParams.get('json') === '1') return res.status(200).json({ url: full, ...(process.env.HSK1_MIC_OBJECT_KEY && v.c === 'hsk2' && +v.n === 1 && v.object_key === process.env.HSK1_MIC_OBJECT_KEY ? { practice: 'hsk1-lesson1-prototype-v1' } : {}) });
+    if (u.searchParams.get('json') === '1') {
+      // A lesson video carries its own practice config: the object key names the lesson and the
+      // player fetches /practice/<course>-<level>-<nn>.json. If that file is missing the player
+      // says so in the console and shows no practice card, so a lesson never plays with stops
+      // that silently cannot fire.
+      const m = /-lesson-(\d+)-v\d+\.mp4$/.exec(String(v.object_key || ''));
+      const practice = m ? '/practice/' + v.c + '-' + v.n + '-' + m[1] + '.json' : null;
+      return res.status(200).json({ url: full, ...(practice ? { practice } : {}) });
+    }
     res.setHeader('Location', full);
     return res.status(302).end();
   } catch (e) { return res.status(503).json({ error: 'unavailable' }) }

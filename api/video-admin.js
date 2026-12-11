@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
     const key = String(b.key || '');
     if (!/^hsk2\/1\/hsk2-1-lesson-01-v2\.mp4$/.test(key)) return res.status(400).json({ error: 'bad_key' });
     if (String(b.op || '') === 'replace') {
-      const d = await fetch(`${url}/storage/v1/object/hsk-videos/${key}`, { method: 'DELETE', headers: H(svc), signal: AbortSignal.timeout(8000) });
+      const d = await fetch(`${url}/storage/v1/object/hsk-videos/${key}`, { method: 'DELETE', headers: { apikey: svc, Authorization: 'Bearer ' + svc }, signal: AbortSignal.timeout(8000) });
       if (!d.ok && d.status !== 404) return res.status(503).json({ error: 'del_failed', detail: (await d.text()).slice(0, 160) });
     }
     const r = await fetch(`${url}/storage/v1/object/upload/sign/hsk-videos/${key}`, { method: 'POST', headers: H(svc), body: '{}', signal: AbortSignal.timeout(8000) });
