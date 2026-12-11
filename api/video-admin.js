@@ -63,6 +63,17 @@ module.exports = async (req, res) => {
         const row = await patch(Number(b.id), body);
         return res.status(200).json({ ok: true, id: row && row.id, bytes: row && row.bytes, seconds: row && row.seconds });
       }
+      if (op === 'rows') {
+        const r = await fetch(`${url}/rest/v1/hsk_videos?c=eq.hsk2&n=eq.1&select=id,ord,published,object_key,seconds,title&order=ord.asc`, { headers: H(svc), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return res.status(503).json({ error: 'rows_failed', detail: (await r.text()).slice(0, 200) });
+        const j = await r.json();
+        return res.status(200).json({ count: j.length, rows: j.map((x) => ({ id: x.id, ord: x.ord, published: x.published, seconds: x.seconds, title: x.title, key: String(x.object_key || '').slice(-32) })) });
+      }
+      if (op === 'promote') {
+        const oldRow = await patch(Number(b.oldId), { ord: Number(b.oldOrd), published: false });
+        const newRow = await patch(Number(b.id), { ord: Number(b.ord), published: true, ...(b.title ? { title: String(b.title) } : {}) });
+        return res.status(200).json({ ok: true, old: oldRow && { id: oldRow.id, ord: oldRow.ord, published: oldRow.published }, row: newRow && { id: newRow.id, ord: newRow.ord, published: newRow.published, title: newRow.title } });
+      }
       if (op === 'publish') {
         const row = await patch(Number(b.id), { published: !!b.published });
         return res.status(200).json({ ok: true, id: row && row.id, published: row && row.published });
