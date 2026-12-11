@@ -45,8 +45,8 @@ module.exports = async (req, res) => {
       // player fetches /practice/<course>-<level>-<nn>.json. If that file is missing the player
       // says so in the console and shows no practice card, so a lesson never plays with stops
       // that silently cannot fire.
-      const m = /-lesson-(\d+)-v\d+\.mp4$/.exec(String(v.object_key || ''));
-      const practice = m ? '/practice/' + v.c + '-' + v.n + '-' + m[1] + '.json' : null;
+      const m = /-lesson-(\d+)(?:-v(\d+))?\.mp4$/.exec(String(v.object_key || ''));
+      const practice = m ? '/practice/' + v.c + '-' + v.n + '-' + m[1] + (m[2] ? '-v' + m[2] : '') + '.json' : null;
       return res.status(200).json({ url: full, ...(practice ? { practice } : {}) });
     }
     res.setHeader('Location', full);
