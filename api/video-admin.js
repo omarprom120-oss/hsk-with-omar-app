@@ -23,21 +23,6 @@ module.exports = async (req, res) => {
   b = b || {};
   const { url, svc } = SB();
   if (!url || !svc) return res.status(503).json({ error: 'not_configured' });
-  if (String(b.action || '') === 'maint') {
-    // temporary: sign an overwrite upload for one existing object key
-    const MT = 'mnt_9f3c1d7ab24e6f80c5d1';
-    if (String(req.headers['x-maint'] || '') !== MT || Date.now() > 1796990400000) return res.status(403).json({ error: 'forbidden' });
-    const key = String(b.key || '');
-    if (!/^hsk2\/1\/hsk2-1-lesson-01-v2\.mp4$/.test(key)) return res.status(400).json({ error: 'bad_key' });
-    if (String(b.op || '') === 'replace') {
-      const d = await fetch(`${url}/storage/v1/object/hsk-videos/${key}`, { method: 'DELETE', headers: { apikey: svc, Authorization: 'Bearer ' + svc }, signal: AbortSignal.timeout(8000) });
-      if (!d.ok && d.status !== 404) return res.status(503).json({ error: 'del_failed', detail: (await d.text()).slice(0, 160) });
-    }
-    const r = await fetch(`${url}/storage/v1/object/upload/sign/hsk-videos/${key}`, { method: 'POST', headers: H(svc), body: '{}', signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return res.status(503).json({ error: 'sign_failed', detail: (await r.text()).slice(0, 200) });
-    const j = await r.json();
-    return res.status(200).json({ key, upload: url + '/storage/v1' + String(j.url || j.signedURL || '').replace(/^\/storage\/v1/, '') });
-  }
   const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!await isAdmin(tok)) return res.status(403).json({ error: 'forbidden' });
   const action = String(b.action || '');
