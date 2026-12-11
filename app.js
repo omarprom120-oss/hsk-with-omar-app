@@ -109,7 +109,7 @@ view.video=async([id])=>{id=+id;app.innerHTML='<p class="mut">جاري التح�
  if(!r.ok)return app.innerHTML='<div class="card">الفيديو مش متاح دلوقتي.</div>';
  const j=await r.json();if(location.hash!=='#/video/'+id)return;if(!j.url)return app.innerHTML='<div class="card">الفيديو مش متاح دلوقتي.</div>';
  app.innerHTML=`<a class="mut" href="javascript:history.back()">← رجوع</a><h1>🎬 درس</h1><div class="card" style="padding:8px"><video controls playsinline preload="metadata" style="width:100%;border-radius:12px;background:#000" src="${esc(j.url)}"></video></div>`;
- if(j.practice==='hsk1-lesson1-prototype-v1'&&typeof bindVideoPractice==='function') disposeVideoPractice=bindVideoPractice(app.querySelector('video'));};
+ if(j.practice&&typeof bindVideoPractice==='function') disposeVideoPractice=bindVideoPractice(app.querySelector('video'),typeof j.practice==='string'&&j.practice.charAt(0)==='/'?{configUrl:j.practice}:undefined);};
 function words(c,n,L){return unlocked(c,n)?L:L.slice(0,10)}
 let EX=null;const exLoad=()=>EX?Promise.resolve():fetch('ex.json').then(r=>r.json()).then(j=>EX=j).catch(()=>EX={});
 const exH=(c,n,w)=>{const D=EX&&EX[c+':'+n],e=D&&(D[w.h+'#'+w.p]||D[w.h]);return e?`<div class="ex"><div class="ez" lang="zh" dir="ltr" data-say="${esc(e[0])}">${esc(e[0])} 🔊</div><div class="mut" dir="ltr">${esc(e[1])}</div><div>${esc(e[2])}</div><div class="mut" style="font-size:11px">مثال مكتوب بالذكاء الاصطناعي</div></div>`:''};
