@@ -186,7 +186,7 @@ function bindVideoPractice(video, opts) {
     const val = tin.value.replace(/\s+/g, '');
     if (!val) { tstatus.textContent = 'لسه مكتبتش حاجة.'; return; }
     if (val === (cfg.typeWord || cfg.word)) { tbtn('continue').disabled = false; tstatus.textContent = 'مظبوط. كمّل الدرس.'; }
-    else { tbtn('continue').disabled = true; tstatus.textContent = 'دي مش الكلمة اللي في الدرس. اكتب ' + cfg.word + ' زي ما هي في الكارت.'; }
+    else { tbtn('continue').disabled = true; tstatus.textContent = 'دي مش الكلمة اللي في الدرس. اكتب ' + (cfg.typeWord || cfg.word) + ' زي ما هي في الكارت.'; }
   }
   tbtn('submit').onclick = submitType;
   tin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitType(); } });
