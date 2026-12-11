@@ -172,6 +172,7 @@ function bindVideoPractice(video, opts) {
         row.appendChild(box);
         const w = HanziWriter.create(box, ch, { width: 160, height: 160, padding: 10, strokeColor: '#222', outlineColor: '#ddd', drawingColor: '#1a7f37', showCharacter: false, showOutline: true, strokeAnimationSpeed: 1.2, delayBetweenStrokes: 150 });
         w.quiz({
+          leniency: 2,
           showHintAfterMisses: 1,
           onMistake: d => { hs.textContent = 'الخط رقم ' + (d.strokeNum + 1) + ' في حرف ' + ch + ' مش في مكانه أو اتجاهه. شوف التلميح وجرّب تاني.'; },
           onCorrectStroke: d => { hs.textContent = 'صح، الخط ' + (d.strokeNum + 1) + ' من ' + ch + (d.strokesRemaining ? '، فاضل ' + d.strokesRemaining : '') + '.'; },
