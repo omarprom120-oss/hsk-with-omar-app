@@ -83,5 +83,32 @@
    "path": "/api/remind",
    "schedule": "0 15 * * *"
   }
+ ],
+ "redirects": [
+  {
+   "source": "/learn-chinese",
+   "destination": "/learn-chinese/",
+   "permanent": true
+  },
+  {
+   "source": "/hsk-1",
+   "destination": "/hsk-1/",
+   "permanent": true
+  },
+  {
+   "source": "/hsk-1-words",
+   "destination": "/hsk-1-words/",
+   "permanent": true
+  },
+  {
+   "source": "/pinyin",
+   "destination": "/pinyin/",
+   "permanent": true
+  },
+  {
+   "source": "/hsk-exam",
+   "destination": "/hsk-exam/",
+   "permanent": true
+  }
  ]
 }
