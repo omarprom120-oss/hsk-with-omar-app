@@ -1,4 +1,4 @@
-const C='hsk-v336',AC='hsk-audio-v6',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
+const C='hsk-v337',AC='hsk-audio-v6',AMAX=20*1024*1024,A=['./','index.html','style.css','app.js','video-practice.js','engine.js','practice-nihao.wav','acct.js','admin.js','vids.js','extra.js','manifest.json','icon.svg','audio.json','ex.json','base.json'];
 const AUDIO=/\/audio\/(?:\d+|[0-9a-f]{12})\.mp3$/;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await Promise.all(A.map(async u=>{try{const r=await fetch(new Request(u,{cache:'reload'}));if(r.ok)await c.put(u,r)}catch(_){}}))}));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='hsk-paid'&&x!==AC).map(x=>caches.delete(x)))));self.clients.claim()});
@@ -38,6 +38,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open(AC).then(c=>c.match(u.href).then(r=>r||fetch(e.request))));
     return;
   }
+  if(/^\/(learn-chinese|hsk-1|hsk-1-words|pinyin|hsk-exam)(\/|$)|^\/(guides\.css|sitemap\.xml|robots\.txt)$/.test(u.pathname))return;
   if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return;
   e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp));return n}).catch(()=>caches.match('index.html'))));
 });
