@@ -50,3 +50,16 @@ footer.site b{color:#fff}
 footer.site ul{list-style:none;padding:0;margin:6px 0}
 footer.site li{margin:4px 0}
 footer.site .mut{color:#9aa4bb}
+
+@media(max-width:640px){
+  header.site .bar{gap:10px}
+  .brand small{display:none}
+  nav.nav{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:4px 0 2px;-webkit-overflow-scrolling:touch}
+  nav.nav a{white-space:nowrap;font-size:13px}
+  h1{font-size:25px}
+  h2{font-size:20px}
+  body{font-size:16px}
+  table{font-size:14px}
+  th,td{padding:6px 7px}
+  .lead{font-size:17px}
+}
